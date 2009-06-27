@@ -147,6 +147,7 @@ class AppController extends Controller {
 			$this->Session->del('loggedIn');
 			$this->Session->setFlash('Logged out successfully.');
 			$this->redirect(array('action'=>'index'));
+			return;
 		}
 		$this->redirect("/");
 	}

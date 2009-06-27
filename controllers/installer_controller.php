@@ -91,9 +91,9 @@ class InstallerController extends AppController {
 		
 		// Check to see if we've generated a random salt yet, if not, do so
 		if ($this->Configuration->read('Auth.salted') === null || $this->Configuration->read('Auth.salted') == false) {
-			$this->Installer->writeSalt();
 			$this->Configuration->write('Auth.salted', true);
-			$this->redirect(array('action' => $this->action));
+			$this->Installer->writeSalt();
+			//$this->redirect(array('action' => $this->action));
 		}
 
 		$dbconf = $this->__getDBConfig();
