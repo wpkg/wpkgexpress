@@ -34,11 +34,12 @@ class VariablesController extends AppController {
 		if (!ctype_alpha($type) || !ctype_digit($recordId) || ($model =& ClassRegistry::init(strtolower($type))) == false)
 			$this->_showCritError('Invalid type and/or record id.');
 		else {
-			$type = ucwords(Inflector::singularize(strtolower($type)));
-			$name = $model->field($model->displayField, array("$type.id" => $recordId));
-			if (!$name) {
+			$type = ucwords(strtolower($type));
+			$model->id = $recordId;
+			$name = $model->field($model->displayField);
+			if ($name === false) {
 				$this->Session->setFlash("Invalid $type id.");
-				$this->redirect(array('controller' => strtolower($type), 'action' => 'index'));
+				$this->redirect(array('controller' => Inflector::pluralize(strtolower($type)), 'action' => 'index'));
 			}
 			$variables = $this->Variable->getAllFor($type, $recordId);
 			$this->set(compact('variables', 'type', 'recordId', 'name'));
@@ -49,7 +50,7 @@ class VariablesController extends AppController {
 		if (!ctype_digit($recordId) || !ctype_alpha($type) || ($model =& ClassRegistry::init(strtolower($type))) == false)
 			$this->_showCritError('Invalid type and/or record id');
 		else {
-			$type = ucwords(Inflector::singularize(strtolower($type)));
+			$type = ucwords(strtolower($type));
 			if (!empty($this->data)) {
 				if (($type_id = constant('VARIABLE_TYPE_' . strtoupper($type))) === false)
 					$type_id = -1; // Will cause validation to fail, since we only use positive integers
@@ -60,12 +61,16 @@ class VariablesController extends AppController {
 					$this->Session->setFlash('The Variable has been saved');
 					$this->redirect(array('action'=>'view', $type, $recordId));
 					//$this->redirect(array('controller' => Inflector::pluralize(strtolower($type)), 'action'=>'view', $recordId));
-				} else
+				} else {
 					$this->Session->setFlash('The Variable could not be saved');
+					echo $recordId;
+					echo "<pre>" . print_r($this->Variable->validationErrors, true) . "</pre>";
+				}
 			}
 
-			$name = $model->field($model->displayField, array("$type.id" => $recordId));
-			if (!$name) {
+			$model->id = $recordId;
+			$name = $model->field($model->displayField);
+			if ($name === false) {
 				$this->Session->setFlash("Invalid $type id.");
 				$this->redirect(array('controller' => strtolower($type), 'action' => 'index'));
 			}
@@ -88,7 +93,7 @@ class VariablesController extends AppController {
 				$this->redirect(array('action'=>'view', $type, $recordId));
 			} else {
 				$message = 'The Variable could not be saved';
-				if (!$var)
+				if ($var === false)
 					$this->_showCritError($message);
 				else {
 					$this->Session->setFlash($message);
@@ -100,10 +105,15 @@ class VariablesController extends AppController {
 		if (empty($this->data))
 			$this->data = $this->Variable->read(null, $id);
 
-		$type = ucwords(constValToLCSingle('VARIABLE_TYPE_', $this->data['Variable']['ref_type']));
+		if (($type = ucwords(constValToLCSingle('VARIABLE_TYPE_', $this->data['Variable']['ref_type']))) === null) {
+			$this->Session->setFlash("The Variable could not be saved");
+			return;
+		}
+			
 		$recordId = $this->data['Variable']['ref_id'];
 		$model =& ClassRegistry::init($type);
-		$name = $model->field($model->displayField, array("$type.id" => $recordId));
+		$model->id = $recordId;
+		$name = $model->field($model->displayField);
 
 		$this->set(compact('type', 'recordId', 'name'));
 	}
@@ -113,7 +123,10 @@ class VariablesController extends AppController {
 			$this->_showCritError('Invalid id for Variable');
 		$var = $this->Variable->find('first', array('conditions' => array('Variable.id' => $id), 'fields' => array('Variable.ref_type', 'Variable.ref_id')));
 		if ($var && $this->Variable->del($id)) {
-			$type = constValToLCSingle('VARIABLE_TYPE_', $var['Variable']['ref_type']);
+			if (($type = constValToLCSingle('VARIABLE_TYPE_', $var['Variable']['ref_type'])) === null) {
+				$this->Session->setFlash("The Variable could not be deleted");
+				return;
+			}
 			$recordId = $var['Variable']['ref_id'];
 
 			if ($this->RequestHandler->isAjax()) {

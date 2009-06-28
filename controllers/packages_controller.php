@@ -103,14 +103,14 @@ class PackagesController extends AppController {
 				$type = null;
 			}
 			$which = strtolower($type);
+			$pkgId = $id;
 			if (!empty($this->data)) {
 				$success = false;
-				$pkgId = $id;
 				switch ($which) {
 					case null: // saving a new package
 						$this->Package->create();
 						$success = $this->Package->save($this->data);
-						$id = $this->Package->id;
+						$pkgId = $id = $this->Package->id;
 						$which = "package";
 						break;
 					case "action":
@@ -141,7 +141,6 @@ class PackagesController extends AppController {
 						$this->Session->setFlash('An Error Occurred While Processing Your Input.');
 						$this->redirect(array('action'=>'index'));					
 				}
-				$this->set('pkgId', $pkgId);
 				if ($success) {
 					$this->Session->setFlash('The ' . ucwords($which) . ' has been saved.');
 					if ($which != "exit code")
@@ -152,6 +151,7 @@ class PackagesController extends AppController {
 				} else
 					$this->Session->setFlash('The ' . ucwords($which) . ' could not be saved. Please, try again.');
 			}
+			$this->set('pkgId', $pkgId);
 			switch ($which) {
 				case null: // packages
 				case "package":
