@@ -395,12 +395,10 @@ class PackagesController extends AppController {
 				$this->Session->setFlash('Invalid type.');
 				$this->redirect(array('action'=>'index'));
 		}
-		if (!$this->RequestHandler->isAjax()) {
-			if ($success)
-				$this->Session->setFlash(($type != "package" ? "Package " : "") . ucwords($type) . ' deleted.');
-			else
-				$this->Session->setFlash('An error occurred while attempting to delete that ' . ($type != "package" ? "Package " : "") . ucwords($type) . "." . (isset($message) ? " " . $message : ""));
-		}
+		if ($success)
+			$this->Session->setFlash(($type != "package" ? "Package " : "") . ucwords($type) . ' deleted.');
+		else
+			$this->Session->setFlash('An error occurred while attempting to delete that ' . ($type != "package" ? "Package " : "") . ucwords($type) . "." . (isset($message) ? " " . $message : ""));
 		if ($type == "package") {
 			if ($this->RequestHandler->isAjax()) {
 				$this->autoRender = true;

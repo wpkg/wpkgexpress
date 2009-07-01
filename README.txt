@@ -2,7 +2,7 @@ wpkgExpress is a web-frontend to the wpkg software deployment system.
 
 Requirements
 ============
- - Apache (for the .htaccess usage)
+ - Apache (for proper configuration, see: http://book.cakephp.org/view/37/Apache-and-mod_rewrite-and-htaccess)
  - PHP 5.0.2 or newer
  - Any(?) CakePHP 1.2 DataSource (i.e. mysql, mssql, postgres, etc) -- Note: thus far only mysql has been tested
 

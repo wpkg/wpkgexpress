@@ -1,0 +1,6 @@
+v1.0-r5
+=======
+Fixes:	- Error when importing exit codes with no reboot attribute defined
+	- Error when importing exit codes with a reboot attribute of 'any'
+	- Exit code import errors were not displaying properly
+	- "Execute Once" package action execute attribute not saved properly due to incorrect SQL 'execute' field definition

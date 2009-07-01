@@ -36,7 +36,7 @@ class Package extends AppModel {
 				'last' => true
 			),
 			'uniqueID' => array(
-				'rule' => array('isUnique'),
+				'rule' => 'isUnique',
 				'message' => "That package already exists.",
 				'last' => true
 			)
@@ -47,30 +47,30 @@ class Package extends AppModel {
 			'last' => true
 		),
 		'priority' => array(
-			'rule' => array('int_ok'),
+			'rule' => 'int_ok',
 			'message' => "The package's priority attribute is not an integer.",
 			'last' => true
 		),
 		'reboot' => array(
 			'isinteger' => array(
-				'rule' => array('int_ok'),
+				'rule' => 'int_ok',
 				'message' => "The package's reboot attribute is invalid.",
 				'last' => true
 			),
 			'validrange' => array(
-				'rule' => array('checkRange'),
+				'rule' => 'checkRange',
 				'message' => "The package's reboot attribute is invalid.",
 				'last' => true
 			)
 		),
 		'execute' => array(
 			'isinteger' => array(
-				'rule' => array('int_ok'),
+				'rule' => 'int_ok',
 				'message' => "The package's execute attribute is invalid.",
 				'last' => true
 			),
 			'validrange' => array(
-				'rule' => array('checkRange'),
+				'rule' => 'checkRange',
 				'message' => "The package's execute attribute is invalid.",
 				'last' => true
 			)

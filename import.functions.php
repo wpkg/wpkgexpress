@@ -190,8 +190,13 @@ class WPKGImporter {
 			$newaction['workdir'] = $action['workdir'];
 		if (isset($action['ExitCode'])) {
 			$this->_arrayify($action['ExitCode']);
-			for ($j=0; $j<count($action['ExitCode']); $j++)
-				$action['ExitCode'][$j]['reboot'] = Set::enum(strtolower($action['ExitCode'][$j]['reboot']), $exitEnum);
+			for ($j=0; $j<count($action['ExitCode']); $j++) {
+				if (!isset($action['ExitCode'][$j]['reboot']))
+					$val = EXITCODE_REBOOT_FALSE; // default exit code reboot action
+				else
+					$val = Set::enum(strtolower($action['ExitCode'][$j]['reboot']), $exitEnum);
+				$action['ExitCode'][$j]['reboot'] = $val;
+			}
 			$newaction['ExitCode'] = $action['ExitCode'];
 		}
 		return $newaction;
@@ -295,8 +300,9 @@ class WPKGImporter {
 			$pkgActId = $pkgActInst->id;
 			$exitCodes = $action['ExitCode'];
 			$this->_arrayify($exitCodes);
-			for ($i=0; $i<count($exitCodes); $i++)
+			for ($i=0; $i<count($exitCodes); $i++) {
 				$exitCodes[$i]['package_action_id'] = $pkgActId;
+			}
 			$exitCodeInst->saveAll($exitCodes, array('validate' => false));
 		}
 	}
@@ -430,9 +436,7 @@ class WPKGImporter {
 		$exitCodeInst->set(array('ExitCode' => $exitCode));
 		$result = $exitCodeInst->validates();
 		if (!$result)
-			$messages[$position] = array_values($exitCodeInst->invalidFields());
-			//$messages['Errors'][$pkgIdText]['ExitCode'][$position] = array_values($exitCodeInst->invalidFields());
-
+			$messages[$position] = array_values($exitCodeInst->invalidFields());
 		return $messages;
 	}
 

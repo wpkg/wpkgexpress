@@ -64,6 +64,7 @@ if ($data === true) {
 									echo "$k<ul>";
 									foreach ($msgs as $position => $array) {
 										echo "<li>" . ordinal($position) . "<ul>";
+										$array = array_pop($array);
 										for ($i = 0; $i < count($array); $i++)
 											echo "<li>" . $array[$i] . "</li>";
 										echo "</ul></li>";
