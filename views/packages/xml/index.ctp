@@ -192,7 +192,7 @@ foreach ($packages as $package) {
 				default:
 					$type = "unknown_action";
 			}
-			$action_attribs = array('cmd' => $action['command']);
+			$action_attribs = array('cmd' => str_replace('"', "'", $action['command']));
 			if (!empty($action['workdir']))
 				$action_attribs['workdir'] = $action['workdir'];
 			if (!empty($action['timeout']))

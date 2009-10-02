@@ -96,6 +96,11 @@ class ProfilesController extends AppController {
 			$packages = Set::combine($packages, '{n}.Package.id', array('{0} ({1})', '{n}.Package.name', '{n}.Package.id_text'));
 			$profileIDText = $profile['Profile']['id_text'];
 			$profileID = $id;
+			
+			if (empty($packages)) {
+				$this->Session->setFlash("There are no Packages to add/remove");
+				$this->redirect(array('action' => 'view', $profileID));
+			}
 
 			$this->set(compact('packages', 'profileIDText' , 'profileID', 'selected'));
 			$this->autoRender = false;
@@ -136,6 +141,7 @@ class ProfilesController extends AppController {
 	function delete($type = null, $id = null) {
 		if ($type != null && $id == null && ctype_digit($type) && $type > 0) {
 			// deleting a profile: $type = profile id
+			$id = $type;
 			if (($msg = $this->_canDisable($id)) === true) {
 				if ($this->Profile->del($type)) {
 					$this->Session->setFlash('Profile deleted.');
@@ -215,13 +221,12 @@ class ProfilesController extends AppController {
 		// Below will add any other hosts that use this profile (not as their main profile).
 		// If uncommenting, don't forget to also change the message returned below from 'is the main profile' to 'is a profile'
 		//$hosts = array_merge($hosts, ClassRegistry::init('Host')->find('all', array('conditions' => array('HostProfile.profile_id' => $id, 'Host.enabled' => true), 'fields' => array('Host.id', 'Host.name'), 'order' => 'Host.name', 'joins' => array(array('table' => 'hosts_profiles', 'alias' => 'HostProfile', 'foreignKey' => false, 'conditions' => 'HostProfile.host_id = Host.id')), 'recursive' => -1)));
-
+		echo $id . "<br />";
+		var_dump($hosts);
 		$this->Profile->id = $id;
-		if (is_array($hosts) && count($hosts) > 0) {
-			//$this->set('records', $hosts);
-			//$this->set('field', 'name');
-			return "The Profile '" . $this->Profile->field('id_text') . "' cannot be disabled because it is the main profile for the following host(s): " . $this->element('RecordInUseByLinks', array('records' => $hosts, 'field' => 'name'));
-		} else
+		if (is_array($hosts) && count($hosts) > 0)
+			return "The Profile '" . $this->Profile->field('id_text') . "' cannot be deleted or disabled because it is the main profile for the following host(s): " . $this->element('RecordInUseByLinks', array('records' => $hosts, 'field' => 'name'));
+		else
 			return true;
 	}
 

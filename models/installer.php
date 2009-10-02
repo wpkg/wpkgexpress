@@ -34,6 +34,7 @@ class Installer extends AppModel {
 		'login' => array('type' => 'string'),
 		'password' => array('type' => 'string'),
 		'user' => array('type' => 'string'),
+		'secure' => array('type' => 'boolean'),
 		'protectxml' => array('type' => 'boolean'),
 		'xmlpassword' => array('type' => 'string'),
 		'xmluser' => array('type' => 'string')
@@ -108,35 +109,23 @@ class Installer extends AppModel {
 					'message' => 'Password length must be less than 15 characters'
 				)
 			),
+			'secure' => array(
+				'rule' => 'valid_bool',
+				'required' => true,
+				'message' => 'Invalid choice'
+			),
 			'protectxml' => array(
 				'rule' => 'valid_bool',
 				'required' => true,
 				'message' => 'Invalid choice'
 			),
 			'xmluser' => array(
-				'rule' => 'notEmpty',
-				'required' => true,
-				'allowEmpty' => false,
+				'rule' => 'valid_xmluser',
 				'message' => 'You must enter a username'
 			),
 			'xmlpassword' => array(
-				'empty' => array(
-					'rule' => 'notEmpty',
-					'required' => true,
-					'allowEmpty' => false,
-					'last' => true,
-					'message' => 'You must enter a password'
-				),
-				'minlength' => array(
-					'rule' => array('minLength', 5),
-					'last' => true,
-					'message' => 'Password length must be geater than 5 characters'
-				),
-				'maxlength' => array(
-					'rule' => array('maxLength', 15),
-					'last' => true,
-					'message' => 'Password length must be less than 15 characters'
-				)
+				'rule' => 'valid_xmlpwd',
+				'message' => 'Password length must be between 3 and 15 characters'
 			)
 		),
 		array(
@@ -158,6 +147,24 @@ class Installer extends AppModel {
 
 	function step($step) {
 		$this->validate = $this->validate[$step-1];
+	}
+	
+	function valid_xmluser($data) {
+		if ((bool)$this->data['Installer']['protectxml'] == true)
+			return trim(array_shift($data)) != "";
+		else
+			return true;
+	}
+	
+	function valid_xmlpwd($data) {
+		if ((bool)$this->data['Installer']['protectxml'] == true) {
+			$data = trim(array_shift($data));
+			if (strlen($data) < 4 || strlen($data) > 14)
+				return false;
+			else
+				return true;
+		} else
+			return true;
 	}
 
 	function valid_driver($data) {

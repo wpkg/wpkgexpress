@@ -60,7 +60,7 @@ class Profile extends AppModel {
 						'unique' => true,
 						'conditions' => '',
 						'fields' => array('Package.id', 'Package.name', 'Package.id_text'),
-						'order' => ''
+						'order' => 'Package.name ASC'
 			),
 			'ProfileDependency' => array('className' => 'Profile',
 						'joinTable' => 'profiles_profiles',
@@ -69,7 +69,7 @@ class Profile extends AppModel {
 						'unique' => true,
 						'conditions' => '',
 						'fields' => array('ProfileDependency.id', 'ProfileDependency.id_text'),
-						'order' => ''
+						'order' => 'ProfileDependency.id_text ASC'
 			)
 	);
 

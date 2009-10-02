@@ -181,8 +181,8 @@ class InstallerController extends AppController {
 				if ($this->Configuration->read("Auth.$name") !== null)
 					$this->data['Installer'][$name] = $this->Installer->data['Installer'][$name] = $this->Configuration->read("Auth.$name");
 		}
-
 		if (!empty($this->data) && $dovalidate && !$complete) {
+			$this->data['Installer']['secure'] = $this->Installer->data['Installer']['secure'] = 0;
 			if ($this->Installer->validates()) {
 				$success = true;
 				foreach ($settings as $name)
@@ -190,11 +190,17 @@ class InstallerController extends AppController {
 						$success = false;
 				if ($success) {
 					foreach ($settings as $name) {
-						if ($name == 'password' || $name == 'xmlpassword')
+						if (($name == 'xmluser' || $name == 'xmlpassword') && (trim($this->data['Installer'][$name]) == '' || (bool)(int)$this->data['Installer']['protectxml'] == false))
+							$this->data['Installer'][$name] = '';
+						else if ($name == 'password' || $name == 'xmlpassword')
 	 						$this->data['Installer'][$name] = $this->__hashPwd($this->data['Installer'][$name]);
 						else if ($name == 'protectxml')
 							$this->data['Installer'][$name] = (int)$this->data['Installer'][$name];
-						$this->Configuration->write("Auth.$name", $this->data['Installer'][$name]);
+							
+						if ($name == 'secure')
+							$this->Configuration->write("System.$name", $this->data['Installer'][$name]);
+						else
+							$this->Configuration->write("Auth.$name", $this->data['Installer'][$name]);
 					}
 					$this->Configuration->save();
 				} else

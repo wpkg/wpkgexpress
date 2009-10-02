@@ -76,21 +76,44 @@ class AdminController extends AppController {
 					$msg = "XML Feed Access settings saved";
 				} else
 					$xmlFeedAccessErrs = $installer->validationErrors;
+			} else if (isset($this->data['System'])) {
+				$installer =& ClassRegistry::init('Installer');
+				$validation = $installer->validate[1];
+				$installer->validate = array_slice($validation, 2, -3, true);
+				
+				$installer->data = array('Installer' => $this->data['System']);
+				if ($installer->validates()) {
+					$settings = array_keys($installer->validate);
+					foreach ($settings as $name) {
+						if ($name == 'secure')
+							$this->data['System'][$name] = $data = (int)$this->data['System'][$name];
+						else
+							$data = $this->data['System'][$name];
+						$this->Configuration->write("System.$name", $data);
+					}
+					$this->Configuration->save();
+					$msg = "System settings saved";
+				} else
+					$SystemErrs = $installer->validationErrors;
 			}
 			$this->Session->setFlash((empty($msg) ? 'An error occurred while processing your input' : $msg));
 		}
 
 		$installer =& ClassRegistry::init('Installer');
-		$validation = $installer->validate[1];
-		$installer->validate = array_slice($validation, -3, null, true);
-		$settings = array_keys($installer->validate);
+		$settings = array_keys(array_slice($installer->validate[1], -3, null, true));
 		foreach ($settings as $name)
 			if ($name != 'xmlpassword')
 				$this->data['XMLFeed'][$name] = $this->Configuration->read("Auth.$name");
-					
 		if (!isset($xmlFeedAccessErrs))
 			$xmlFeedAccessErrs = array();
 		$this->set(compact('xmlFeedAccessErrs'));
+		
+		$settings = array_keys(array_slice($installer->validate[1], 2, -3, true));
+		foreach ($settings as $name)
+			$this->data['System'][$name] = $this->Configuration->read("System.$name");
+		if (!isset($SystemErrs))
+			$SystemErrs = array();
+		$this->set(compact('SystemErrs'));
 	}
 
 }

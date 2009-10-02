@@ -99,6 +99,15 @@ class Package extends AppModel {
 		$data = array_shift($data);
 		return ($data !== true) && ((string)(int) $data) === ((string) $data);
 	}
+	
+	function paginate($conditions, $fields, $order, $limit, $page, $recursive, $extra) {
+		if (key($order) != 'name')
+			$order['name'] = 'asc';
+		$parameters = compact('conditions', 'fields', 'order', 'limit', 'page');
+		if ($recursive != $this->recursive)
+			$parameters['recursive'] = $recursive;
+		return $this->find('all', array_merge($parameters, $extra));
+	}
 
 	//The Associations below have been created with all possible keys, those that are not needed can be removed
 	var $hasMany = array(
@@ -135,7 +144,7 @@ class Package extends AppModel {
 						'unique' => true,
 						'conditions' => '',
 						'fields' => '',
-						'order' => ''
+						'order' => 'Profile.id_text ASC'
 			)
 	);
 

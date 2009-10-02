@@ -53,11 +53,19 @@
       <div class="small">- A web-based frontend to <?php echo $html->link('WPKG', 'http://www.wpkg.org', array('title'=>'Official home for the WPKG software deployment management system')); ?></div>
     </div>
     <div id="headerRight">
+	  <div style="float: right">
       <?php echo $html->link('Packages', '/packages', array('title'=>'Manage packages and associated information', 'class'=>'packages ' . $navigate->highlight("^/packages.*$"))); ?> <span class="noDisplay"> | </span>
       <?php echo $html->link('Profiles', '/profiles', array('title'=>'Manage profiles', 'class'=>'profiles ' . $navigate->highlight("^/profiles.*$"))); ?> <span class="noDisplay"> | </span>
       <?php echo $html->link('Hosts', '/hosts', array('title'=>'Manage hosts', 'class'=>'hosts ' . $navigate->highlight("^/hosts.*$"))); ?> <span class="noDisplay"> | </span>
       <?php echo $html->link('Admin', '/admin', array('title'=>'Perform other administrative tasks', 'class'=>'admin ' . $navigate->highlight("^/admin.*$"))); ?>
 	  <?php echo $html->link('Logout', '/logout', array('title'=>'Log out of the current session', 'class'=>'logout')); ?>
+	  </div>
+	  <div style="float: right">
+		<?php echo $form->create('Search', array('url' => '/search', 'style' => 'float: right; margin-right: 10px')); ?>
+		<?php echo $form->input('type', array('label' => false, 'div' => false, 'class' => 'input', 'options' => array('all' => 'All', 'packages' => 'Packages', 'profiles' => 'Profiles', 'hosts' => 'Hosts'), 'selected' => $curType)); ?>
+		<?php echo $form->input('query', array('label' => false, 'div' => false, 'class'=>'input', 'size' => '15')) ?>
+		<?php echo $form->end(array('label' => 'Search', 'div' => false)); ?>
+	  </div>
     </div>
   </div>
 

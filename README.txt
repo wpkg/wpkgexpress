@@ -2,16 +2,23 @@ wpkgExpress is a web-frontend to the wpkg software deployment system.
 
 Requirements
 ============
- - Apache (for proper configuration, see: http://book.cakephp.org/view/37/Apache-and-mod_rewrite-and-htaccess)
+ - Apache (with at least mod_rewrite enabled)
  - PHP 5.0.2 or newer
- - Any(?) CakePHP 1.2 DataSource (i.e. mysql, mssql, postgres, etc) -- Note: thus far only mysql has been tested
+ - Any (SQL-based) CakePHP 1.2 DataSource (i.e. mysql, mssql, postgres, etc) -- Note: thus far only mysql has been tested
 
 Getting Started
 ===============
  - Uncompress this archive to a directory on your webserver that is reachable via a browser (Firefox 3.x is recommended for best results).
+ - Ensure Apache is correctly configured by following steps 1 and 2 from here: http://book.cakephp.org/view/37/Apache-and-mod_rewrite-and-htaccess
  - Start the wpkgExpress installation process by navigating to (replacing 'yourserver' with your hostname and 'someplace' with the
    directory containing wpkgExpress): http://yourserver/someplace/installer
  - Follow and complete the short installation wizard and you're set!
+ - If you have any problems installing or operating wpkgExpress, please first check this wiki page if the issue has been previously addressed: http://code.google.com/p/wpkgexpress/wiki/CommonIssues
+   If the issue is not listed there, feel free to file an issue (bug or enhancement) here: http://code.google.com/p/wpkgexpress/issues/list
+   Otherwise, you can leave a message on the wpkgExpress Google group here: http://groups.google.com/group/wpkgexpress-support
  
-Questions/Comments/Suggestions/Testimonials can be directed to my email address listed on the wpkgExpress project website (url is below).
 For the latest updates and relevant information for this project, visit http://code.google.com/p/wpkgexpress
+
+Upgrading
+=========
+As of this version, you should simply be able to upgrade just by overwriting the existing files with the files contained in this distribution.

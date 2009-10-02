@@ -1,48 +1,28 @@
 <?php
-/* SVN FILE: $Id: routes.php 7690 2008-10-02 04:56:53Z nate $ */
-/**
- * Short description for file.
+/*
+ * wpkgExpress : A web-based frontend to wpkg
+ * Copyright 2009 Brian White
  *
- * In this file, you set up routes to your controllers and their actions.
- * Routes are very important mechanism that allows you to freely connect
- * different urls to chosen controllers and their actions (functions).
+ * This file is part of wpkgExpress.
  *
- * PHP versions 4 and 5
+ * wpkgExpress is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
- * CakePHP(tm) :  Rapid Development Framework <http://www.cakephp.org/>
- * Copyright 2005-2008, Cake Software Foundation, Inc.
- *								1785 E. Sahara Avenue, Suite 490-204
- *								Las Vegas, Nevada 89104
+ * wpkgExpress is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  *
- * Licensed under The MIT License
- * Redistributions of files must retain the above copyright notice.
+ * You should have received a copy of the GNU General Public License
+ * along with wpkgExpress.  If not, see <http://www.gnu.org/licenses/>.
  *
- * @filesource
- * @copyright		Copyright 2005-2008, Cake Software Foundation, Inc.
- * @link				http://www.cakefoundation.org/projects/info/cakephp CakePHP(tm) Project
- * @package			cake
- * @subpackage		cake.app.config
- * @since			CakePHP(tm) v 0.2.9
- * @version			$Revision: 7690 $
- * @modifiedby		$LastChangedBy: nate $
- * @lastmodified	$Date: 2008-10-02 00:56:53 -0400 (Thu, 02 Oct 2008) $
- * @license			http://www.opensource.org/licenses/mit-license.php The MIT License
  */
-/**
- * Here, we are connecting '/' (base path) to controller called 'Pages',
- * its action called 'display', and we pass a param to select the view file
- * to use (in this case, /app/views/pages/home.ctp)...
- */
-	Router::connect('/', array('controller' => 'home', 'action' => 'index'));
-/**
- * ...and connect the rest of 'Pages' controller's urls.
- */
-	//Router::connect('/pages/*', array('controller' => 'pages', 'action' => 'index'));
-/**
- * Then we connect url '/test' to our test controller. This is helpful in
- * developement.
- */
-	//Router::connect('/tests', array('controller' => 'tests', 'action' => 'index'));
+Router::connect('/', array('controller' => 'home', 'action' => 'index'));
 
-	Router::parseExtensions('xml');
+Router::connect('/search', array('controller' => 'home', 'action' => 'search'));
+Router::connect('/search/*', array('controller' => 'home', 'action' => 'search'));
+
+Router::parseExtensions('xml');
 ?>

@@ -26,7 +26,7 @@ class HomeController extends AppController {
 	var $layout = 'main';
 	var $components = array();
 	var $uses = array('Package', 'Profile', 'Host');
-	var $helpers = array('Html', 'Navigate', 'Javascript');
+	var $helpers = array('Html', 'Navigate', 'Javascript', 'Text');
 
 	function index() {
 		$packageCountTotal = $this->Package->find('count');
@@ -48,6 +48,51 @@ class HomeController extends AppController {
 				   'profileCountTotal', 'profileCountEnabled', 'profileCountDisabled', 'profileRecent',
 				   'hostCountTotal', 'hostCountEnabled', 'hostCountDisabled', 'hostRecent'
 		));
+	}
+	
+	function search($type = null, $query = null) {
+		if (isset($this->data['Search']['query']))
+			$this->redirect(array('controller' => null, 'action' => 'search', $this->data['Search']['type'], $this->data['Search']['query']));
+		if ($type != null && $query != null) {
+			$searchFields = array(
+				'Package' => array('Package.name', 'Package.id_text', 'Package.notes'),
+				'Profile' => array('Profile.id_text', 'Profile.notes'),
+				'Host' => array('Host.name', 'Host.notes')
+			);
+
+			if (strtolower($type) == 'all')
+				$kind = array_keys($searchFields);
+			else {
+				$kind = explode(",", $type);
+				foreach ($kind as $k=>$v)
+					$kind[$k] = Inflector::singularize(ucwords($v));
+				// Filter out invalid/unallowed models
+				$kind = array_intersect($kind, array_keys($searchFields));
+			}
+
+			$results = array();
+			$total = 0;
+			foreach ($kind as $k=>$model) {
+				$likeConditions = array();
+				foreach ($searchFields[$model] as $field)
+					$likeConditions["$field LIKE"] = "%$query%";
+				if (in_array("$model.name", $searchFields[$model]))
+					$sortField = "$model.name";
+				else if (in_array("$model.id_text", $searchFields[$model]))
+					$sortField = "$model.id_text";
+				else
+					$sortField = "$model.id";
+				$result = $this->{$model}->find('all', array('conditions' => array('or' => $likeConditions), 'fields' => array_merge(array("$model.id"), $searchFields[$model]), 'order' => "$sortField ASC", 'recursive' => -1));
+				$modelresults = array();
+				foreach ($result as $k=>$v)
+					$modelresults[] = $v[$model];
+				$total += count($modelresults);
+				$results[$model] = $modelresults;
+			}
+			foreach ($kind as $k=>$model)
+				$kind[$k] = Inflector::pluralize($model);
+		}
+		$this->set(compact('kind', 'query', 'results', 'total'));
 	}
 }
 ?>

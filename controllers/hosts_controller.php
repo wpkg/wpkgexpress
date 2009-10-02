@@ -52,8 +52,6 @@ class HostsController extends AppController {
 			$this->paginate['contain'] = array('MainProfile');
 			$this->set('isAjax', $this->RequestHandler->isAjax());
 			$this->set('hosts', $this->paginate());
-			//$this->set('debugg', "<pre>" . print_r($this, true) . "</pre>");
-			$this->set('debugg', "");
 		}
 	}
 
@@ -74,6 +72,10 @@ class HostsController extends AppController {
 		else {
 			$this->Session->setFlash('Invalid Internal Command.');
 			$this->redirect(array('action'=>'index'));
+		}
+		if ($which == "host" && $this->Host->Profile->find('count') == 0) {
+			$this->Session->setFlash("You must add at least one Profile first");
+			$this->redirect(array('action' => 'index'));
 		}
 		if (!empty($this->data)) {
 			$success = false;
@@ -103,6 +105,11 @@ class HostsController extends AppController {
 
 			$profiles = $this->Host->Profile->getList(array('Profile.id <>' => $host['MainProfile']['id']));
 			$selected = Set::combine($host['Profile'], '{n}.id_text', '{n}.id');
+			
+			if (empty($profiles)) {
+				$this->Session->setFlash("There are no other Profiles to add/remove");
+				$this->redirect(array('action' => 'view', $hostID));
+			}
 
 			$this->set(compact('profiles', 'hostName' , 'hostID', 'selected'));
 			$this->autoRender = false;

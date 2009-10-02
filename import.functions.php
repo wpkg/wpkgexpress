@@ -436,7 +436,7 @@ class WPKGImporter {
 		$exitCodeInst->set(array('ExitCode' => $exitCode));
 		$result = $exitCodeInst->validates();
 		if (!$result)
-			$messages[$position] = array_values($exitCodeInst->invalidFields());
+			$messages[$position] = array_values($exitCodeInst->invalidFields());
 		return $messages;
 	}
 

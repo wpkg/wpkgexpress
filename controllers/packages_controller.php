@@ -45,7 +45,7 @@ class PackagesController extends AppController {
 					  'Package.notify',
 					  'Package.modified'
 			      ),
-			      'order' => array('Package.priority' => 'desc'),
+			      'order' => array('Package.priority' => 'desc', 'Package.name' => 'asc'),
 			      'recursive' => -1
 	);
 
@@ -70,27 +70,23 @@ class PackagesController extends AppController {
 			$this->redirect(array('action'=>'index'));
 		}
 
-		//if ($this->RequestHandler->isXml() && $type == null) // individual package XML output
-		//	$this->set('package', $this->Package->getForXML($id));
-		//else {
-			switch ($type) {
-				case null:
-					App::import('Helper', 'Tree');
-					$this->set('tree', new TreeHelper());
-					$this->set('package', $this->Package->get($id));
-					$this->set('packageChecks', $this->Package->PackageCheck->getThreadedForPackage($id));
-					$this->set('packageActions', $this->Package->PackageAction->getAllForPackage($id));
-					break;
-				case "action":
-					$this->set('packageAction', $this->Package->PackageAction->get($id));
-					$this->autoRender = false;
-					$this->render(null, "main", "action-view");
-					break;
-				default:
-					$this->Session->setFlash('Invalid Internal Command.');
-					$this->redirect(array('action'=>'index'));
-			}
-		//}
+		switch ($type) {
+			case null:
+				App::import('Helper', 'Tree');
+				$this->set('tree', new TreeHelper());
+				$this->set('package', $this->Package->get($id));
+				$this->set('packageChecks', $this->Package->PackageCheck->getThreadedForPackage($id));
+				$this->set('packageActions', $this->Package->PackageAction->getAllForPackage($id));
+				break;
+			case "action":
+				$this->set('packageAction', $this->Package->PackageAction->get($id));
+				$this->autoRender = false;
+				$this->render(null, "main", "action-view");
+				break;
+			default:
+				$this->Session->setFlash('Invalid Internal Command.');
+				$this->redirect(array('action'=>'index'));
+		}
 	}
 
 	function add($type = null, $id = null) {
@@ -133,7 +129,6 @@ class PackagesController extends AppController {
 						$this->Package->PackageAction->ExitCode->create();
 						$this->data = array_merge($this->data, $this->Package->PackageAction->find('first', array('recursive' => 0, 'conditions' => array('PackageAction.id' => $id))));
 						$success = $this->Package->PackageAction->ExitCode->saveAll($this->data);
-						//$id = $this->Package->PackageAction->ExitCode->id;
 						$id = $this->Package->PackageAction->ExitCode->field('package_action_id');
 						$which = "exit code";
 						break;
