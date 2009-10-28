@@ -44,7 +44,7 @@ echo $form->end('Import');
 <legend>System</legend>
 <?php
 echo $form->create('System', array('url' => array('controller' => 'admin', 'action' => 'index')));
-echo $form->input('System.secure', array('label' => 'Force SSL: ', 'class' => 'input' . (in_array('secure', array_keys($SystemErrs)) ? ' form-error' : ''), 'div' => false, 'after' => (in_array('secure', array_keys($SystemErrs)) ? '<div class="error-message">' . $SystemErrs['secure'] . '</div>' : '') . '<br />', 'options' => array(true => 'Yes', false => 'No')));
+echo $form->input('System.secure', array('label' => 'Force SSL: ', 'class' => 'input' . (isset($SystemErrs) && in_array('secure', array_keys($SystemErrs)) ? ' form-error' : ''), 'div' => false, 'after' => (isset($SystemErrs) && in_array('secure', array_keys($SystemErrs)) ? '<div class="error-message">' . $SystemErrs['secure'] . '</div>' : '') . '<br />', 'options' => array(true => 'Yes', false => 'No')));
 echo $form->end('Save');
 ?>
 </fieldset>

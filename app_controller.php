@@ -65,10 +65,12 @@ class AppController extends Controller {
 				$this->render(ELEMENTS . 'login.ctp');
 				$this->_cancelAction = true;
 			}
-		} else {
-			// Default search type
-			$this->set('curType', (in_array($this->name, array('Packages', 'Profiles', 'Hosts')) ? strtolower($this->name) : 'all'));
 		}
+	}
+	
+	function beforeRender() {
+		// Default search type
+		$this->set('curType', (in_array($this->name, array('Packages', 'Profiles', 'Hosts')) ? strtolower($this->name) : 'all'));
 	}
 
 	/* Generate a CakePHP url array containing the originally requested url -- useful for knowing where to redirect after login */

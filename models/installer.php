@@ -59,7 +59,6 @@ class Installer extends AppModel {
 			'host' => array(
 				'rule' => 'host_ok',
 				'required' => true,
-				'allowEmpty' => false,
 				'message' => 'This field must contain a valid host',
 			),
 			'port' => array(
@@ -69,14 +68,14 @@ class Installer extends AppModel {
 				'message' => 'This field must contain a valid positive integer'
 			),
 			'login' => array(
-				'rule' => 'notEmpty',
-				'required' => true,
-				'allowEmpty' => false
+				'rule' => 'valid_string',
+				'required' => false,
+				'allowEmpty' => true
 			),
 			'password' => array(
-				'rule' => 'notEmpty',
-				'required' => true,
-				'allowEmpty' => false
+				'rule' => 'valid_string',
+				'required' => false,
+				'allowEmpty' => true
 			)
 		),
 		array(
@@ -183,9 +182,13 @@ class Installer extends AppModel {
 	}
 
 	function host_ok($data) {
-		$data = array_shift($data);
+		$data = trim(array_shift($data));
 		// easy way out
-		return gethostbynamel($data) !== false;
+		return (empty($data) || gethostbynamel($data) !== false);
+	}
+	
+	function valid_string($data) {
+		return true;
 	}
 
 	function writeSalt() {
@@ -240,21 +243,25 @@ class Installer extends AppModel {
 			else {
 				$db = ConnectionManager::getDataSource('default');
 				$tables = $tables[1];
-				$errors = array();
+				$notfound = array();
+				/*$errors = array();
 				foreach ($tables as $table) {
 					$db->query("SELECT COUNT(*) FROM $table WHERE 1=1");
 					if ($db->error != null) {
 						$errors[$table] = $db->error;
 						$db->error = null;
 					}
-				}
-				return (!empty($errors) ? $errors : true);
+				}*/
+				$diff = array_diff($tables, $db->listSources());
+				foreach ($diff as $v)
+					$notfound[$v] = null;
+				return (!empty($notfound) ? $notfound : true); //(!empty($errors) ? $errors : true);
 			}
 		} else
 			return "Could not open database schema file for reading";
 	}
 
-	function getCreateTableSQL($tables) {
+	function getCreateTableSQL($tables, $dbconf) {
 		$tableschemas = array();
 		if (!isset($this->schemadata))
 			return false;
@@ -264,6 +271,13 @@ class Installer extends AppModel {
 		foreach ($tables as $table) {
 			preg_match("/CREATE TABLE `$table` \((.+?)\);/s", $this->schemadata, $match);
 			$tableschemas[$table] = substr($match[0], 0, -1);
+			if (strpos($dbconf['default']['driver'], 'sqlite') === 0) {
+				$tableschemas[$table] = preg_replace('/` (.*?)int\(/i', '` INTEGER(', $tableschemas[$table]);
+				$tableschemas[$table] = str_ireplace("`", "\"", $tableschemas[$table]);
+				$tableschemas[$table] = preg_replace('/,(.+?)PRIMARY KEY(.+?)\((.+?)\)/i', '', $tableschemas[$table]);
+				$tableschemas[$table] = preg_replace('/INTEGER\((\d+?)\) NOT NULL AUTO_INCREMENT/i', 'INTEGER PRIMARY KEY', $tableschemas[$table]);
+				$tableschemas[$table] = preg_replace('/UNIQUE KEY (.+?) \((.+?)\)/i', 'UNIQUE (\1)', $tableschemas[$table]);
+			}
 		}
 		return ($single ? current($tableschemas) : $tableschemas);
 	}

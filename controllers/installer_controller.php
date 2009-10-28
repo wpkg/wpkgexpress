@@ -45,12 +45,12 @@ class InstallerController extends AppController {
 			exit;
 		}
 	}
-
+	
 	function beforeFilter() {
 		// Do not continue if there is an indication of a previous successful installation
 		if (file_exists(APP . 'do_not_remove'))
 			$this->redirect(array('controller' => 'home', 'action' => 'index'));
-			
+
 		$this->checkPreReqs();
 		
 		if (!empty($this->data))
@@ -61,10 +61,6 @@ class InstallerController extends AppController {
 
 		$this->action = low($this->action);
 		switch($this->action) {
-			case 'setup_db':
-				$this->pageTitle = "Database Setup";
-				$step = 1;
-				break;
 			case 'setup_auth':
 				$this->pageTitle = "Authentication";
 				$step = 2;
@@ -72,8 +68,12 @@ class InstallerController extends AppController {
 			case 'thanks':
 				$this->pageTitle = "Installation Complete!";
 				return;
-			case
-				$this->redirect(array('action' => 'setup_db'));
+			case 'setup_db':
+			default:
+				$this->action = "setup_db";
+				$this->pageTitle = "Database Setup";
+				$step = 1;
+				break;
 		}
 
 		// set the right set of form validation rules for the current step
@@ -93,7 +93,6 @@ class InstallerController extends AppController {
 		if ($this->Configuration->read('Auth.salted') === null || $this->Configuration->read('Auth.salted') == false) {
 			$this->Configuration->write('Auth.salted', true);
 			$this->Installer->writeSalt();
-			//$this->redirect(array('action' => $this->action));
 		}
 
 		$dbconf = $this->__getDBConfig();
@@ -120,7 +119,7 @@ class InstallerController extends AppController {
 					$criticalerrors[] = "Could not open database config file for writing";
 
 				if (empty($criticalerrors))
-					$this->redirect(array('action' => $this->action));
+					return $this->setAction($this->action);
 			}
 		} else {
 			App::Import('ConnectionManager');
@@ -133,7 +132,7 @@ class InstallerController extends AppController {
 					if (is_array($error)) {
 						$sqlerror = false;
 						foreach ($error as $table => $err) {
-							$db->query($this->Installer->getCreateTableSQL($table));
+							$db->query($this->Installer->getCreateTableSQL($table, $dbconf));
 							if ($db->error != null) {
 								$criticalerrors[] = "Could not execute SQL. Reason: " . $db->error;
 								$db->error = null;
@@ -148,7 +147,7 @@ class InstallerController extends AppController {
 					$continue = true;
 			}
 		}
-		
+
 		if (empty($criticalerrors) && $continue === true)
 			$this->redirect(array('action' => 'setup_auth'));
 		else {

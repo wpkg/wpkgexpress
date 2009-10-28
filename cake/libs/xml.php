@@ -660,10 +660,22 @@ class XmlNode extends Object {
  * @return array Array representation
  * @access public
  */
+ 
+/*function cleanit(&$array) {
+		unset($array->namespace);
+		unset($array->namespaces);
+		unset($array->__parent);
+		unset($array->_log);
+		for ($i=0; $i<count($array->children); $i++) {
+			$this->cleanit($array->children[$i]);
+		}
+}*/
+ 
 	function toArray($camelize = true) {
 		$out = $this->attributes;
 		$multi = null;
-
+		//$this->cleanit($this);
+		
 		foreach ($this->children as $child) {
 			$key = $camelize ? Inflector::camelize($child->name) : $child->name;
 
@@ -690,7 +702,7 @@ class XmlNode extends Object {
 				$value = $child->attributes;
 				if (isset($out[$child->name]) || isset($multi[$key])) {
 					if (!isset($multi[$key])) {
-						$multi[$key] = array($out[$child->name]);
+						$multi[$key] = (isset($out[$child->name][0]) ? $out[$child->name] : array($out[$child->name]));
 						unset($out[$child->name]);
 					}
 					$multi[$key][] = $value;
@@ -703,7 +715,7 @@ class XmlNode extends Object {
 			} else {
 				$value = $child->toArray($camelize);
 			}
-
+			
 			if (!isset($out[$key])) {
 				$out[$key] = $value;
 			} else {
@@ -712,10 +724,11 @@ class XmlNode extends Object {
 				}
 				$out[$key][] = $value;
 			}
+			
 		}
 
 		if (isset($multi)) {
-			$out = array_merge($out, $multi);
+			$out = array_merge_recursive($out, $multi);
 		}
 		return $out;
 	}

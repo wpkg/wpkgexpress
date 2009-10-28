@@ -1,22 +1,33 @@
+v1.0-r7
+=======
+Fixes:	- Search form on top not showing up initially right after login
+	- XML import issues where some nodes are completely missing or mangled, due to CakePHP XML class bug
+	- Broken Package action commands during XML export. Fix does the following:
+		* If a Package action command contains double-quotes, the XML attribute value will be wrapped in single-quotes and any single-quotes in the command will be converted to the appropriate HTML entity
+		* If a Package action command does not contain double-quotes, the XML attribute value will be wrapped in double-quotes and single-quotes are left alone
+	- SQLite v2.x (driver name "sqlite") incompatibility
+	- Incorrect XML node names for children of logical Package checks
+Enhancements:	- (Beta) SQLite v3.x (driver name "sqlite3") compatibility
+
 v1.0-r6
 =======
 Fixes:	- Infinite redirect when visiting the root when installation has not yet occurred
-		- XML Feed access username and password required during installation/in Admin section even if the protect XML option set to No
-		- Double quotes in Package action commands not replaced with single quotes or escaped during XML output
-		- Adding a host before any Profiles have been defined results in an empty Main Profile selection list
-		- Ability to delete a Profile which is currently the Main Profile of a Host
+	- XML Feed access username and password required during installation/in Admin section even if the protect XML option set to No
+	- Double quotes in Package action commands not replaced with single quotes or escaped during XML output
+	- Adding a host before any Profiles have been defined results in an empty Main Profile selection list
+	- Ability to delete a Profile which is currently the Main Profile of a Host
 Enhancements:	- SSL is now disabled by default and is now toggleable in the Admin section
-				- Updated CakePHP core to latest stable version (1.2.5)
-				- Any field (besides Name) sorting on Packages list page will have Name as secondary sort
-				- Profiles' associated Packages lists are now explicitly sorted by Package Name ascending
-				- Profile dependencies are now explicitly sorted by Profile ID ascending
-				- Packages' list of Profiles that depending on it in is now explicitly sorted by Profile ID ascending
-				- Packages, Profiles, Hosts, or all types can be searched using the search form at the top of every page
-				  (Note: Not all attributes are searched, mostly just (where applicable) the Name, Id, and Notes attributes)
+		- Updated CakePHP core to latest stable version (1.2.5)
+		- Any field (besides Name) sorting on Packages list page will have Name as secondary sort
+		- Profiles' associated Packages lists are now explicitly sorted by Package Name ascending
+		- Profile dependencies are now explicitly sorted by Profile ID ascending
+		- Packages' list of Profiles that depending on it in is now explicitly sorted by Profile ID ascending
+		- Packages, Profiles, Hosts, or all types can be searched using the search form at the top of every page
+			* Not all attributes are searched, mostly just (where applicable) the Name, Id, and Notes attributes)
 
 v1.0-r5
 =======
 Fixes:	- Error when importing exit codes with no reboot attribute defined
-		- Error when importing exit codes with a reboot attribute of 'any'
-		- Exit code import errors were not displaying properly
-		- "Execute Once" package action execute attribute not saved properly due to incorrect SQL 'execute' field definition
+	- Error when importing exit codes with a reboot attribute of 'any'
+	- Exit code import errors were not displaying properly
+	- "Execute Once" package action execute attribute not saved properly due to incorrect SQL 'execute' field definition

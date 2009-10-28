@@ -87,66 +87,66 @@ class WPKGImporter {
 		App::import('Xml');
 
 		$parsed_xml =& new XML($XMLfilename);
-		$parsed_xml = Set::reverse($parsed_xml);
+		$parsed_xml = $parsed_xml->toArray(false);
 
-		if (empty($parsed_xml) || !isset($parsed_xml['Packages']) || empty($parsed_xml['Packages']) ||
-			!isset($parsed_xml['Packages']['Package']) || empty($parsed_xml['Packages']['Package']))
+		if (empty($parsed_xml) || !isset($parsed_xml['packages']) || empty($parsed_xml['packages']) ||
+			!isset($parsed_xml['packages']['package']) || empty($parsed_xml['packages']['package']))
 			return null;
 
-		$parsed_xml['Packages']['Package'] = $this->_array_change_key_r("id", "id_text", $parsed_xml['Packages']['Package']);
-		$parsed_xml['Packages']['Package'] = $this->_array_change_key_r("Check", "PackageCheck", $parsed_xml['Packages']['Package']);
-		$parsed_xml['Packages']['Package'] = $this->_array_change_key_r("Exit", "ExitCode", $parsed_xml['Packages']['Package']);
+		$parsed_xml['packages']['package'] = $this->_array_change_key_r("id", "id_text", $parsed_xml['packages']['package']);
+		$parsed_xml['packages']['package'] = $this->_array_change_key_r("check", "packagecheck", $parsed_xml['packages']['package']);
+		$parsed_xml['packages']['package'] = $this->_array_change_key_r("exit", "exitcode", $parsed_xml['packages']['package']);
 
 		$messages = array();
 
-		$this->_arrayify($parsed_xml['Packages']['Package']);
-		for ($i=0; $i<count($parsed_xml['Packages']['Package']); $i++) {
-			$package =& $parsed_xml['Packages']['Package'][$i];
+		$this->_arrayify($parsed_xml['packages']['package']);
+		for ($i=0; $i<count($parsed_xml['packages']['package']); $i++) {
+			$package =& $parsed_xml['packages']['package'][$i];
 			$this->_modifyPackage($package);
 
 			$depends[$package['id_text']] = $this->_cutPackageDepends($package);
 
-			if (array_key_exists('PackageCheck', $package)) {
-				$checks = $package['PackageCheck'];
-				unset($package['PackageCheck']);
+			if (array_key_exists('packagecheck', $package)) {
+				$checks = $package['packagecheck'];
+				unset($package['packagecheck']);
 			}
-			if (array_key_exists('PackageAction', $package)) {
-				$actions = $package['PackageAction'];
-				unset($package['PackageAction']);
+			if (array_key_exists('packageaction', $package)) {
+				$actions = $package['packageaction'];
+				unset($package['packageaction']);
 			}
 
-			$pkgAttributes = $parsed_xml['Packages']['Package'][$i];
+			$pkgAttributes = $parsed_xml['packages']['package'][$i];
 			$newPackage = array('Package' => $pkgAttributes);
 			if (isset($checks)) {
-				$newPackage['PackageCheck'] = $checks;
+				$newPackage['packagecheck'] = $checks;
 				unset($checks);
 			}
 			if (isset($actions)) {
-				$newPackage['PackageAction'] = $actions;
+				$newPackage['packageaction'] = $actions;
 				unset($actions);
 			}
 
-			$parsed_xml['Packages']['Package'][$i] = $newPackage;
+			$parsed_xml['packages']['package'][$i] = $newPackage;
 
 			// Package validation
 			$messages = array_merge_recursive($messages, $this->_validatePackage($package));
 
 			// Package Action(s) validation
 			$position = 1;
-			if (array_key_exists('PackageAction', $package)) {
-				$this->_arrayify($package['PackageAction']);
-				foreach ($package['PackageAction'] as $action) {
-					$messages = array_merge_recursive($messages, $this->_validateAction($action, $package['Package']['id_text'], $position));
+			if (array_key_exists('packageaction', $package)) {
+				$this->_arrayify($package['packageaction']);
+				foreach ($package['packageaction'] as $action) {
+					$messages = array_merge_recursive($messages, $this->_validateAction($action, $package['package']['id_text'], $position));
 					$position++;
 				}
 			}
 
 			// Package Check(s) validation
 			$position = 1;
-			if (array_key_exists('PackageCheck', $package)) {
-				$this->_arrayify($package['PackageCheck']);
-				foreach ($package['PackageCheck'] as $check)
-					$messages = array_merge_recursive($messages, $this->_validateCheck($check, $package['Package']['id_text'], $position));
+			if (array_key_exists('packagecheck', $package)) {
+				$this->_arrayify($package['packagecheck']);
+				foreach ($package['packagecheck'] as $check)
+					$messages = array_merge_recursive($messages, $this->_validateCheck($check, $package['package']['id_text'], $position));
 			}
 		}
 		
@@ -157,7 +157,7 @@ class WPKGImporter {
 
 		// Save to database if all is OK
 		if ($ok) {
-			$packages = $parsed_xml['Packages']['Package'];
+			$packages = $parsed_xml['packages']['package'];
 			$this->_arrayify($packages);
 			for ($i = 0; $i < count($packages); $i++)
 				$this->_savePackage($packages[$i]);
@@ -171,7 +171,7 @@ class WPKGImporter {
 		if (isset($package[$type])) {
 			$this->_arrayify($package[$type]);
 			for ($i=0; $i<count($package[$type]); $i++)
-				$package['PackageAction'][] = $this->_createActionType_worker($package[$type][$i], $type);
+				$package['packageaction'][] = $this->_createActionType_worker($package[$type][$i], $type);
 			unset($package[$type]);
 		}
 	}
@@ -188,16 +188,16 @@ class WPKGImporter {
 			$newaction['timeout'] = $action['timeout'];
 		if (isset($action['workdir']))
 			$newaction['workdir'] = $action['workdir'];
-		if (isset($action['ExitCode'])) {
-			$this->_arrayify($action['ExitCode']);
-			for ($j=0; $j<count($action['ExitCode']); $j++) {
-				if (!isset($action['ExitCode'][$j]['reboot']))
+		if (isset($action['exitcode'])) {
+			$this->_arrayify($action['exitcode']);
+			for ($j=0; $j<count($action['exitcode']); $j++) {
+				if (!isset($action['exitcode'][$j]['reboot']))
 					$val = EXITCODE_REBOOT_FALSE; // default exit code reboot action
 				else
-					$val = Set::enum(strtolower($action['ExitCode'][$j]['reboot']), $exitEnum);
-				$action['ExitCode'][$j]['reboot'] = $val;
+					$val = Set::enum(strtolower($action['exitcode'][$j]['reboot']), $exitEnum);
+				$action['exitcode'][$j]['reboot'] = $val;
 			}
-			$newaction['ExitCode'] = $action['ExitCode'];
+			$newaction['exitcode'] = $action['exitcode'];
 		}
 		return $newaction;
 	}
@@ -212,11 +212,11 @@ class WPKGImporter {
 	function _cutPackageDepends(&$package) {
 		$depends = array();
 
-		if (isset($package['Depends'])) {
-			$this->_arrayify($package['Depends']);
-			for ($i=0; $i<count($package['Depends']); $i++)
-				$depends[] = $package['Depends'][$i]['package-id'];
-			unset($package['Depends']);
+		if (isset($package['depends'])) {
+			$this->_arrayify($package['depends']);
+			for ($i=0; $i<count($package['depends']); $i++)
+				$depends[] = $package['depends'][$i]['package-id'];
+			unset($package['depends']);
 		}
 
 		return $depends;
@@ -258,10 +258,10 @@ class WPKGImporter {
 
 		$array['condition'] = Set::enum(strtolower($array['condition']), $condEnum[strtolower($array['type'])]);
 		$array['type'] = constant('CHECK_TYPE_' . strtoupper($array['type']));
-		if (isset($array['Childcheck']) && ($array['type'] == CHECK_TYPE_LOGICAL)) {
-			$this->_arrayify($array['Childcheck']);
-			for ($i=0; $i<count($array['Childcheck']); $i++)
-				$this->_modifyChecks_r($array['Childcheck'][$i]);
+		if (isset($array['childcheck']) && ($array['type'] == CHECK_TYPE_LOGICAL)) {
+			$this->_arrayify($array['childcheck']);
+			for ($i=0; $i<count($array['childcheck']); $i++)
+				$this->_modifyChecks_r($array['childcheck'][$i]);
 		}
 	}
 
@@ -274,11 +274,11 @@ class WPKGImporter {
 		if (isset($package['notify']))
 			$package['notify'] = constant('PACKAGE_NOTIFY_' . strtoupper($package['notify']));
 
-		if (isset($package['PackageCheck'])) {
-			$package['PackageCheck'] = $this->_array_change_key_r("PackageCheck", "Childcheck", $package['PackageCheck']);
-			$this->_arrayify($package['PackageCheck']);
-			for ($j=0; $j<count($package['PackageCheck']); $j++)
-				$this->_modifyChecks_r($package['PackageCheck'][$j]);
+		if (isset($package['packagecheck'])) {
+			$package['packagecheck'] = $this->_array_change_key_r("packagecheck", "childcheck", $package['packagecheck']);
+			$this->_arrayify($package['packagecheck']);
+			for ($j=0; $j<count($package['packagecheck']); $j++)
+				$this->_modifyChecks_r($package['packagecheck'][$j]);
 		}
 
 		// TODO: handle download tags, for now just strip them if they exist
@@ -294,11 +294,11 @@ class WPKGImporter {
 		$pkgActInst->create();
 		$pkgActInst->save($action, array('validate' => false));
 
-		if (isset($action['ExitCode'])) {
+		if (isset($action['exitcode'])) {
 			$exitCodeInst = ClassRegistry::init('ExitCode');
 
 			$pkgActId = $pkgActInst->id;
-			$exitCodes = $action['ExitCode'];
+			$exitCodes = $action['exitcode'];
 			$this->_arrayify($exitCodes);
 			for ($i=0; $i<count($exitCodes); $i++) {
 				$exitCodes[$i]['package_action_id'] = $pkgActId;
@@ -318,9 +318,9 @@ class WPKGImporter {
 		$pkgChkInst->save(array('PackageCheck' => $check), array('validate' => false));
 		$pkgChkId = $pkgChkInst->id;
 
-		if ($check['type'] == CHECK_TYPE_LOGICAL && isset($check['Childcheck'])) {
-			$this->_arrayify($check['Childcheck']);
-			foreach ($check['Childcheck'] as $child)
+		if ($check['type'] == CHECK_TYPE_LOGICAL && isset($check['childcheck'])) {
+			$this->_arrayify($check['childcheck']);
+			foreach ($check['childcheck'] as $child)
 				$this->_saveCheck($child, $pkgId, $pkgChkId);
 		}
 	}
@@ -345,17 +345,17 @@ class WPKGImporter {
 	function _savePackage($pkgArray) {
 		$pkgInst =& ClassRegistry::init('Package');
 
-		if (isset($pkgArray['PackageCheck'])) {
-			$checks = $pkgArray['PackageCheck'];
-			unset($pkgArray['PackageCheck']);
+		if (isset($pkgArray['packagecheck'])) {
+			$checks = $pkgArray['packagecheck'];
+			unset($pkgArray['packagecheck']);
 		}
-		if (isset($pkgArray['PackageAction'])) {
-			$actions = $pkgArray['PackageAction'];
-			unset($pkgArray['PackageAction']);
+		if (isset($pkgArray['packageaction'])) {
+			$actions = $pkgArray['packageaction'];
+			unset($pkgArray['packageaction']);
 		}
-		if (isset($pkgArray['Variable'])) {
-			$vars = $pkgArray['Variable'];
-			unset($pkgArray['Variable']);
+		if (isset($pkgArray['variable'])) {
+			$vars = $pkgArray['variable'];
+			unset($pkgArray['variable']);
 		}
 
 		$pkgInst->create();
@@ -363,7 +363,7 @@ class WPKGImporter {
 		$pkgId = $pkgInst->id;
 
 		// Cache the new package ID
-		$this->pkgIdCache[$pkgArray['Package']['id_text']] = $pkgId;
+		$this->pkgIdCache[$pkgArray['package']['id_text']] = $pkgId;
 
 		if (isset($checks)) {
 			$this->_arrayify($checks);
@@ -383,11 +383,6 @@ class WPKGImporter {
 		}
 	}
 
-	function _savePackageVariable(&$variable, $pkgId) {
-		$variable['ref_id'] = $pkgId;
-		$variable['ref_type'] = VARIABLE_TYPE_PACKAGE;
-	}
-
 	function _validateAction(&$action, $pkgIdText, $position) {
 		$messages = array();
 		$pkgActInst =& ClassRegistry::init('PackageAction');
@@ -397,10 +392,10 @@ class WPKGImporter {
 		if (!$result)
 			$messages['Errors'][$pkgIdText]['Actions'][$position] = array_values($pkgActInst->invalidFields());
 
-		if (array_key_exists('ExitCode', $action)) {
+		if (array_key_exists('exitcode', $action)) {
 			$exitCodePosition = 1;
-			$this->_arrayify($action['ExitCode']);
-			foreach ($action['ExitCode'] as $exitCode) {
+			$this->_arrayify($action['exitcode']);
+			foreach ($action['exitcode'] as $exitCode) {
 				$msgs = $this->_validateExitCode($exitCode, $pkgIdText, $exitCodePosition);
 				if (!empty($msgs))
 					$messages['Errors'][$pkgIdText]['Actions'][$position]['Exit Codes'][$exitCodePosition] = $msgs;
@@ -419,9 +414,9 @@ class WPKGImporter {
 		$result = $pkgChkInst->validates();
 		if (!$result)
 			$messages['Errors'][$pkgIdText]['Checks'][$position] = array_values($pkgChkInst->invalidFields());
-		if ($check['type'] == CHECK_TYPE_LOGICAL && isset($check['Childcheck'])) {
-			$this->_arrayify($check['Childcheck']);
-			foreach ($check['Childcheck'] as $child) {
+		if ($check['type'] == CHECK_TYPE_LOGICAL && isset($check['childcheck'])) {
+			$this->_arrayify($check['childcheck']);
+			foreach ($check['childcheck'] as $child) {
 				$position++;
 				$messages = array_merge_recursive($messages, $this->_validateCheck($child, $pkgIdText, $position));
 			}
@@ -491,18 +486,18 @@ class WPKGImporter {
 		App::import('Xml');
 
 		$parsed_xml =& new XML($XMLfilename);
-		$parsed_xml = Set::reverse($parsed_xml);
+		$parsed_xml = $parsed_xml->toArray(false);
 		
-		if (empty($parsed_xml) || !isset($parsed_xml['Profiles']) || empty($parsed_xml['Profiles'])
-			|| !isset($parsed_xml['Profiles']['Profile']) || empty($parsed_xml['Profiles']['Profile']))
+		if (empty($parsed_xml) || !isset($parsed_xml['profiles']) || empty($parsed_xml['profiles'])
+			|| !isset($parsed_xml['profiles']['profile']) || empty($parsed_xml['profiles']['profile']))
 			return null;
 			
 		$messages = array();
 		
-		$parsed_xml['Profiles']['Profile'] = $this->_array_change_key_r("id", "id_text", $parsed_xml['Profiles']['Profile']);
-		$this->_arrayify($parsed_xml['Profiles']['Profile']);
-		for ($i=0; $i<count($parsed_xml['Profiles']['Profile']); $i++) {
-			$profile =& $parsed_xml['Profiles']['Profile'][$i];
+		$parsed_xml['profiles']['profile'] = $this->_array_change_key_r("id", "id_text", $parsed_xml['profiles']['profile']);
+		$this->_arrayify($parsed_xml['profiles']['profile']);
+		for ($i=0; $i<count($parsed_xml['profiles']['profile']); $i++) {
+			$profile =& $parsed_xml['profiles']['profile'][$i];
 			
 			$depends[$profile['id_text']] = $this->_cutProfileDepends($profile);
 			$packages = $this->_cutProfilePackages($profile);
@@ -526,7 +521,7 @@ class WPKGImporter {
 
 		// Save to database if all is OK
 		if ($ok) {
-			$profiles = $parsed_xml['Profiles']['Profile'];
+			$profiles = $parsed_xml['profiles']['profile'];
 			for ($i = 0; $i < count($profiles); $i++)
 				$this->_saveProfile($profiles[$i]);
 			$this->_saveProfileDepends($depends);
@@ -538,11 +533,11 @@ class WPKGImporter {
 	function _cutProfileDepends(&$profile) {
 		$depends = array();
 
-		if (isset($profile['Depends'])) {
-			$this->_arrayify($profile['Depends']);
-			for ($i=0; $i<count($profile['Depends']); $i++)
-				$depends[] = $profile['Depends'][$i]['profile-id'];
-			unset($profile['Depends']);
+		if (isset($profile['depends'])) {
+			$this->_arrayify($profile['depends']);
+			for ($i=0; $i<count($profile['depends']); $i++)
+				$depends[] = $profile['depends'][$i]['profile-id'];
+			unset($profile['depends']);
 		}
 
 		return $depends;
@@ -551,11 +546,11 @@ class WPKGImporter {
 	function _cutProfilePackages(&$profile) {
 		$packages = array();
 
-		if (isset($profile['Package'])) {
-			$this->_arrayify($profile['Package']);
-			for ($i=0; $i<count($profile['Package']); $i++)
-				$packages[] = $profile['Package'][$i]['package-id'];
-			unset($profile['Package']);
+		if (isset($profile['package'])) {
+			$this->_arrayify($profile['package']);
+			for ($i=0; $i<count($profile['package']); $i++)
+				$packages[] = $profile['package'][$i]['package-id'];
+			unset($profile['package']);
 		}
 
 		return $packages;
@@ -564,13 +559,13 @@ class WPKGImporter {
 	function _saveProfile(&$profArray) {
 		$profInst =& ClassRegistry::init('Profile');
 
-		if (isset($profArray['Package'])) {
-			$packages = $profArray['Package'];
-			unset($profArray['Package']);
+		if (isset($profArray['package'])) {
+			$packages = $profArray['package'];
+			unset($profArray['package']);
 		}
-		if (isset($profArray['Variable'])) {
-			$vars = $profArray['Variable'];
-			unset($profArray['Variable']);
+		if (isset($profArray['variable'])) {
+			$vars = $profArray['variable'];
+			unset($profArray['variable']);
 		}
 
 		$profInst->create();
@@ -698,17 +693,19 @@ class WPKGImporter {
 		$messages = array();
 
 		$parsed_xml =& new XML($XMLfilename);
-		$parsed_xml = Set::reverse($parsed_xml);
-		
-		if (empty($parsed_xml) || !isset($parsed_xml['Wpkg']) || empty($parsed_xml['Wpkg'])
-			|| !isset($parsed_xml['Wpkg']['Host']) || empty($parsed_xml['Wpkg']['Host'])) {
+		$parsed_xml = $parsed_xml->toArray(false);
+		//pr($parsed_xml);
+		//exit;
+
+		if (empty($parsed_xml) || !isset($parsed_xml['wpkg']) || empty($parsed_xml['wpkg'])
+			|| !isset($parsed_xml['wpkg']['host']) || empty($parsed_xml['wpkg']['host'])) {
 			$messages['Errors']['General'] = "No Hosts to import.";
 			return $messages;
 		}
-		
-		$this->_arrayify($parsed_xml['Wpkg']['Host']);
-		for ($i=0; $i<count($parsed_xml['Wpkg']['Host']); $i++) {
-			$host =& $parsed_xml['Wpkg']['Host'][$i];
+
+		$this->_arrayify($parsed_xml['wpkg']['host']);
+		for ($i=0; $i<count($parsed_xml['wpkg']['host']); $i++) {
+			$host =& $parsed_xml['wpkg']['host'][$i];
 			
 			$profiles = $this->_cutHostProfiles($host);
 			
@@ -723,12 +720,12 @@ class WPKGImporter {
 				unset($profiles);
 			}
 		}
-		
+
 		$ok = (empty($messages) || !isset($messages['Errors']) ? true : false);
 
 		// Save to database if all is OK
 		if ($ok) {
-			$hosts = $parsed_xml['Wpkg']['Host'];
+			$hosts = $parsed_xml['wpkg']['host'];
 			for ($i = 0; $i < count($hosts); $i++)
 				$this->_saveHost($hosts[$i]);
 		}
@@ -739,11 +736,11 @@ class WPKGImporter {
 	function _cutHostProfiles(&$host) {
 		$packages = array();
 
-		if (isset($host['Profile'])) {
-			$this->_arrayify($host['Profile']);
-			for ($i=0; $i<count($host['Profile']); $i++)
-				$packages[] = $host['Profile'][$i]['id'];
-			unset($host['Profile']);
+		if (isset($host['profile'])) {
+			$this->_arrayify($host['profile']);
+			for ($i=0; $i<count($host['profile']); $i++)
+				$packages[] = $host['profile'][$i]['id'];
+			unset($host['profile']);
 		}
 
 		return $packages;
@@ -752,13 +749,13 @@ class WPKGImporter {
 	function _saveHost(&$hostArray) {
 		$hostInst =& ClassRegistry::init('Host');
 
-		if (isset($hostArray['Profile'])) {
-			$profiles = $hostArray['Profile'];
-			unset($hostArray['Profile']);
+		if (isset($hostArray['profile'])) {
+			$profiles = $hostArray['profile'];
+			unset($hostArray['profile']);
 		}
-		if (isset($hostArray['Variable'])) {
-			$vars = $hostArray['Variable'];
-			unset($hostArray['Variable']);
+		if (isset($hostArray['variable'])) {
+			$vars = $hostArray['variable'];
+			unset($hostArray['variable']);
 		}
 
 		$hostInst->create();
@@ -807,7 +804,7 @@ class WPKGImporter {
 			if (!array_key_exists($mainprofile, $this->profIdCache)) {
 				// Check pre-existing profiles in the database
 				if (!($prof = $profInst->find('first', array('fields' => array('Profile.id'), 'conditions' => array('Profile.id_text' => $mainprofile), 'recursive' => -1))))
-					$messages['Errors'][$host['name']][] = "Could not find existing host (main) profile: $mainprofile";
+					$messages['Errors'][$host['name']][] = "Could not find existing host's main profile: $mainprofile";
 				else {
 					// Cache the profile ID of this host's main profile from the DB
 					$host['mainprofile_id'] = $this->profIdCache[$mainprofile] = $prof['Profile']['id'];

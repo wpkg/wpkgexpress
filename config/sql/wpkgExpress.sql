@@ -48,8 +48,8 @@ CREATE TABLE `package_checks` (
 	`package_id` int(10) NOT NULL,
 	`type` int(3) NOT NULL,
 	`condition` int(3) NOT NULL,
-	`path` varchar(200) NOT NULL,
-	`value` varchar(200) NOT NULL,
+	`path` varchar(200) DEFAULT NULL,
+	`value` varchar(200) DEFAULT NULL,
 	`parent_id` int(10) DEFAULT NULL,
 	`lft` int(10) DEFAULT NULL,
 	`rght` int(10) DEFAULT NULL,	PRIMARY KEY  (`id`));

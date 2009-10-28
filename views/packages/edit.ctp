@@ -23,14 +23,14 @@
 <style type="text/css">label {width: 93px;}</style>
 <h2>Editing Package '<?php echo $html->link($this->data['Package']['name'], array('controller'=>'packages', 'action'=>'view', $this->data['Package']['id'])); ?>'</h2><hr class="hbar" />
 <?php echo $form->create('Package'); ?>
-<div class="inputwrap"><label for="PackageEnabled" title="<?php echo TOOLTIP_PACKAGE_ENABLED; ?>">Enabled:</label><?php echo $form->input('enabled', array('label' => false, 'div' => false)) ?></div>
+<div class="inputwrap"><label for="PackageEnabled" title="<?php echo TOOLTIP_PACKAGE_ENABLED; ?>">Enabled:</label><?php echo $form->input('enabled', array('label' => false, 'div' => false, 'type' => 'checkbox')) ?></div>
 <div class="inputwrap"><label for="PackageName" title="<?php echo TOOLTIP_PACKAGE_NAME; ?>"><span class="required">*</span>Name:</label><?php echo $form->input('name', array('label' => false, 'div' => false, 'class'=>'input', 'size'=>'40', 'maxlength'=>'100')) ?></div>
 <div class="inputwrap"><label for="PackageIdText" title="<?php echo TOOLTIP_PACKAGE_ID; ?>"><span class="required">*</span>ID:</label><?php echo $form->input('id_text', array('label' => false, 'div' => false, 'class'=>'input', 'size'=>'20', 'maxlength'=>'100')) ?></div>
 <div class="inputwrap"><label for="PackageRevision" title="<?php echo TOOLTIP_PACKAGE_REVISION; ?>"><span class="required">*</span>Revision:</label><?php echo $form->input('revision', array('label' => false, 'div' => false, 'class'=>'input', 'size'=>'8', 'maxlength'=>'10')) ?></div>
 <div class="inputwrap"><label for="PackagePriority" title="<?php echo TOOLTIP_PACKAGE_PRIORITY; ?>"><span class="required">*</span>Priority:</label><?php echo $form->input('priority', array('label' => false, 'div' => false, 'class'=>'input', 'size'=>'8', 'maxlength'=>'11')) ?></div>
 <div class="inputwrap"><label for="PackageExecute" title="<?php echo TOOLTIP_PACKAGE_EXECUTE; ?>">Execute:</label><?php echo $form->input('execute', array('label' => false, 'options' => array(PACKAGE_EXECUTE_NORMAL => 'Normal', PACKAGE_EXECUTE_ALWAYS => 'Always', PACKAGE_EXECUTE_ONCE => 'Once'), 'div' => false)) ?></div>
 <div class="inputwrap"><label for="PackageReboot" title="<?php echo TOOLTIP_PACKAGE_REBOOT; ?>">Reboot:</label><?php echo $form->input('reboot', array('label' => false, 'options' => array(PACKAGE_REBOOT_FALSE => 'False', PACKAGE_REBOOT_TRUE => 'True', PACKAGE_REBOOT_POSTPONED => 'Postponed'), 'div' => false)) ?></div>
-<div class="inputwrap"><label for="PackageNotify" title="<?php echo TOOLTIP_PACKAGE_NOTIFY; ?>">Notify:</label><?php echo $form->input('notify', array('label' => false, 'div' => false)) ?></div>
+<div class="inputwrap"><label for="PackageNotify" title="<?php echo TOOLTIP_PACKAGE_NOTIFY; ?>">Notify:</label><?php echo $form->input('notify', array('label' => false, 'div' => false, 'type' => 'checkbox')) ?></div>
 <div class="inputwrap"><label for="PackageNotes" title="<?php echo TOOLTIP_PACKAGE_NOTES; ?>">Notes:</label><?php echo $form->input('notes', array('label' => false, 'div' => false, 'cols'=>'30', 'rows'=>'4')) ?></div>
 <div class="inputwrap"><label for="PackageDependency" title="<?php echo TOOLTIP_PACKAGE_DEPENDSON; ?>">Dependencies:</label><?php
 	if (count($packageDependencies) > 0)

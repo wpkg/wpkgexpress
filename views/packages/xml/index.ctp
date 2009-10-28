@@ -27,10 +27,11 @@ foreach ($packages as $package) {
 	$XML_Actions = "";
 	$XML_Depends = "";
 	$XML_Variables = "";
-	$pkg_attribs = array('id'=>$package['Package']['id_text'],
-			 'name'=>$package['Package']['name'],
-			 'revision'=>$package['Package']['revision'],
-			 'priority'=>$package['Package']['priority']
+	$pkg_attribs = array(
+			'id'=>$package['Package']['id_text'],
+			'name'=>$package['Package']['name'],
+			'revision'=>$package['Package']['revision'],
+			'priority'=>$package['Package']['priority']
 	);
 	switch ($package['Package']['reboot']) {
 		case PACKAGE_REBOOT_TRUE:
@@ -45,7 +46,7 @@ foreach ($packages as $package) {
 			break;
 	}
 	$pkg_attribs['reboot'] = $reboot;
- 	if ($package['Package']['notify'] == 'true')
+ 	if ($package['Package']['notify'] == true)
 		$pkg_attribs['notify'] = 'true';
 	if ($package['Package']['execute'] != PACKAGE_EXECUTE_NORMAL)
 		$pkg_attribs['execute'] = ($package['Package']['execute'] == PACKAGE_EXECUTE_ALWAYS ? "always" : "once");
@@ -170,7 +171,11 @@ foreach ($packages as $package) {
 
 		}
 		$XML_Checks = $xml->serialize($checks, array('tags' => array('check')));
-		$XML_Checks = str_replace("std_class", "check", $XML_Checks);
+		
+		// A bit of a crude hack for now, something funky must have changed with CakePHP's XML handling in 1.2.5 final :-(
+		$XML_Checks = str_replace("<condition type=\"", "<check type=\"", $XML_Checks);
+		
+		//$XML_Checks = str_replace("std_class", "check", $XML_Checks);
 	}
 	if (isset($package['PackageAction'])) {
 		$actions = array();
@@ -192,7 +197,8 @@ foreach ($packages as $package) {
 				default:
 					$type = "unknown_action";
 			}
-			$action_attribs = array('cmd' => str_replace('"', "'", $action['command']));
+
+			$action_attribs = array('cmd' => $action['command']);
 			if (!empty($action['workdir']))
 				$action_attribs['workdir'] = $action['workdir'];
 			if (!empty($action['timeout']))
@@ -220,7 +226,12 @@ foreach ($packages as $package) {
 				if (!empty($exitcodes))
 					$XML_ExitCodes = $xml->serialize($exitcodes);
 			}
-			$XML_Actions .= $xml->elem($type, $action_attribs, $XML_ExitCodes, true);
+			$xmlaction = $xml->elem($type, $action_attribs, $XML_ExitCodes, true);
+			if (strpos($action['command'], '"') !== false) {
+				$xmlaction = preg_replace('/cmd="(.*?)" \/>/i', 'cmd=\'\1\' />', $xmlaction);
+				$xmlaction = htmlspecialchars_decode($xmlaction);
+			}
+			$XML_Actions .= $xmlaction;
 		}
 	}
 	if  (isset($package['PackageDependency'])) {
