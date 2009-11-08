@@ -115,6 +115,5 @@ class AdminController extends AppController {
 			$SystemErrs = array();
 		$this->set(compact('SystemErrs'));
 	}
-
 }
 ?>

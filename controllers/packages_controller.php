@@ -66,7 +66,7 @@ class PackagesController extends AppController {
 			$id = $type;
 			$type = null;
 		} else if ($type == null && $id == null) {
-			$this->Session->setFlash('Invalid id.');
+			$this->Session->setFlash('Invalid Package.');
 			$this->redirect(array('action'=>'index'));
 		}
 
@@ -74,14 +74,24 @@ class PackagesController extends AppController {
 			case null:
 				App::import('Helper', 'Tree');
 				$this->set('tree', new TreeHelper());
-				$this->set('package', $this->Package->get($id));
-				$this->set('packageChecks', $this->Package->PackageCheck->getThreadedForPackage($id));
-				$this->set('packageActions', $this->Package->PackageAction->getAllForPackage($id));
+				if (($package = $this->Package->get($id)) !== false) {
+					$this->set(compact('package'));
+					$this->set('packageChecks', $this->Package->PackageCheck->getThreadedForPackage($id));
+					$this->set('packageActions', $this->Package->PackageAction->getAllForPackage($id));
+				} else {
+					$this->Session->setFlash('Invalid Package.');
+					$this->redirect(array('action'=>'index'));
+				}
 				break;
 			case "action":
-				$this->set('packageAction', $this->Package->PackageAction->get($id));
-				$this->autoRender = false;
-				$this->render(null, "main", "action-view");
+				if (($packageAction = $this->Package->PackageAction->get($id)) !== false) {
+					$this->set(compact('packageAction'));
+					$this->autoRender = false;
+					$this->render(null, "main", "action-view");
+				} else {
+					$this->Session->setFlash('Invalid Package.');
+					$this->redirect(array('action'=>'index'));
+				}
 				break;
 			default:
 				$this->Session->setFlash('Invalid Internal Command.');
@@ -104,20 +114,20 @@ class PackagesController extends AppController {
 				$success = false;
 				switch ($which) {
 					case null: // saving a new package
-						$this->Package->create();
+						$this->Package->create(false);
 						$success = $this->Package->save($this->data);
 						$pkgId = $id = $this->Package->id;
 						$which = "package";
 						break;
 					case "action":
-						$this->Package->PackageAction->create();
+						$this->Package->PackageAction->create(false);
 						$this->data = array_merge($this->data, $this->Package->find('first', array('recursive' => 0, 'conditions' => array('Package.id' => $id))));
 						$success = $this->Package->PackageAction->saveAll($this->data);
 						$id = $this->Package->PackageAction->id;
 						$which = "package action";
 						break;
 					case "check":
-						$this->Package->PackageCheck->create();
+						$this->Package->PackageCheck->create(false);
 						if ($this->data['PackageCheck']['parent_id'] == 0)
 							$this->data['PackageCheck']['parent_id'] = null;
 						$this->data = array_merge($this->data, $this->Package->find('first', array('recursive' => 0, 'conditions' => array('Package.id' => $id))));
@@ -126,7 +136,7 @@ class PackagesController extends AppController {
 						$which = "package check";
 						break;
 					case "exitcode":
-						$this->Package->PackageAction->ExitCode->create();
+						$this->Package->PackageAction->ExitCode->create(false);
 						$this->data = array_merge($this->data, $this->Package->PackageAction->find('first', array('recursive' => 0, 'conditions' => array('PackageAction.id' => $id))));
 						$success = $this->Package->PackageAction->ExitCode->saveAll($this->data);
 						$id = $this->Package->PackageAction->ExitCode->field('package_action_id');

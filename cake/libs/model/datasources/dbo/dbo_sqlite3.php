@@ -418,9 +418,9 @@ class DboSqlite3 extends DboSource {
 		}
 
 		while ($j < $num_fields) {
-			if(preg_match('/.*AS "(.*)".*/i', $selects[$j], $matches)){
+			if(preg_match('/.*AS "(.*)".*/i', $selects[$j], $matches)) {
 				$columnName = $matches[1];
-			}else{
+			} else {
 				$columnName = trim(str_replace('"', '', $selects[$j]));
 			}
 

@@ -38,7 +38,7 @@ class VariablesController extends AppController {
 			$model->id = $recordId;
 			$name = $model->field($model->displayField);
 			if ($name === false) {
-				$this->Session->setFlash("Invalid $type id.");
+				$this->Session->setFlash("Invalid $type.");
 				$this->redirect(array('controller' => Inflector::pluralize(strtolower($type)), 'action' => 'index'));
 			}
 			$variables = $this->Variable->getAllFor($type, $recordId);

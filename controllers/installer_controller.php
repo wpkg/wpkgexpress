@@ -47,6 +47,7 @@ class InstallerController extends AppController {
 	}
 	
 	function beforeFilter() {
+		$this->Security->blackHoleCallback = 'bypass';
 		// Do not continue if there is an indication of a previous successful installation
 		if (file_exists(APP . 'do_not_remove'))
 			$this->redirect(array('controller' => 'home', 'action' => 'index'));
@@ -84,6 +85,10 @@ class InstallerController extends AppController {
 		$this->set('url', array('url' => array('controller' => 'installer', 'action' => $this->action)));
 		$this->set(compact('step', 'steps'));
 	}
+	
+	function bypass($error) {
+		return true;
+	}
 
 	function setup_db() {
 		$criticalerrors = array();
@@ -119,7 +124,7 @@ class InstallerController extends AppController {
 					$criticalerrors[] = "Could not open database config file for writing";
 
 				if (empty($criticalerrors))
-					return $this->setAction($this->action);
+					$this->redirect(array('action' => $this->action)); //return $this->setAction($this->action);
 			}
 		} else {
 			App::Import('ConnectionManager');

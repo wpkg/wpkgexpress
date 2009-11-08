@@ -150,7 +150,7 @@ foreach ($packages as $package) {
 					$type = "unknown";
 					$condition = "unknown";
 			}
-			$chk_attribs = array('type' => $type, 'condition' => $condition);
+			$chk_attribs = array('_name_' => 'check', 'type' => $type, 'condition' => $condition);
 			if (isset($path)) {
 				$chk_attribs['path'] = $path;
 				unset($path);
@@ -174,8 +174,6 @@ foreach ($packages as $package) {
 		
 		// A bit of a crude hack for now, something funky must have changed with CakePHP's XML handling in 1.2.5 final :-(
 		$XML_Checks = str_replace("<condition type=\"", "<check type=\"", $XML_Checks);
-		
-		//$XML_Checks = str_replace("std_class", "check", $XML_Checks);
 	}
 	if (isset($package['PackageAction'])) {
 		$actions = array();
@@ -199,9 +197,9 @@ foreach ($packages as $package) {
 			}
 
 			$action_attribs = array('cmd' => $action['command']);
-			if (!empty($action['workdir']))
+			if (!empty($action['workdir']) && $action['workdir'] != "NULL")
 				$action_attribs['workdir'] = $action['workdir'];
-			if (!empty($action['timeout']))
+			if (!empty($action['timeout']) && $action['timeout'] != "NULL")
 				$action_attribs['timeout'] = $action['timeout'];
 
 			if (isset($action['ExitCode'])) {
@@ -227,10 +225,11 @@ foreach ($packages as $package) {
 					$XML_ExitCodes = $xml->serialize($exitcodes);
 			}
 			$xmlaction = $xml->elem($type, $action_attribs, $XML_ExitCodes, true);
-			if (strpos($action['command'], '"') !== false) {
-				$xmlaction = preg_replace('/cmd="(.*?)" \/>/i', 'cmd=\'\1\' />', $xmlaction);
-				$xmlaction = htmlspecialchars_decode($xmlaction);
-			}
+
+			if (strpos($action['command'], '"') !== false)
+				$xmlaction = preg_replace('/<(.+) cmd="(.*?)"([\s]+|>)/i', '<\1 cmd=\'\2\'\3', $xmlaction);
+				
+			$xmlaction = htmlspecialchars_decode($xmlaction, (strpos($action['command'], '"') !== false ? ENT_COMPAT : ENT_QUOTES));
 			$XML_Actions .= $xmlaction;
 		}
 	}

@@ -1,3 +1,11 @@
+v1.0-r8
+=======
+Fixes:	- Blank page can occur during installation
+	- XML Packages import not correctly importing Package actions
+	- XML Packages export generates malformed XML attribute values
+	- HTML quote entities are not decoded on XML import (only necessary to decode when importing an export from a version prior to 1.0-r8)
+Enhancements:	- Switched from CakePHP's XML classes to PHP's SimpleXML classes for XML importing purposes
+
 v1.0-r7
 =======
 Fixes:	- Search form on top not showing up initially right after login

@@ -101,7 +101,7 @@ class Package extends AppModel {
 	}
 	
 	function paginate($conditions, $fields, $order, $limit, $page, $recursive, $extra) {
-		if (key($order) != 'name')
+		if (!array_key_exists('name', $order) && !array_key_exists('Package.name', $order))
 			$order['name'] = 'asc';
 		$parameters = compact('conditions', 'fields', 'order', 'limit', 'page');
 		if ($recursive != $this->recursive)

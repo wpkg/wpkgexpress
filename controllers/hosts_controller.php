@@ -56,11 +56,14 @@ class HostsController extends AppController {
 	}
 
 	function view($id = null) {
-		if (!$id || !ctype_digit($id)) {
-			$this->Session->setFlash('Invalid Host.');
-			$this->redirect(array('action'=>'index'));
+		if ($id && ctype_digit($id)) {
+			if (($host = $this->Host->get($id)) !== false) {
+				$this->set(compact('host'));
+				return;
+			}
 		}
-		$this->set('host', $this->Host->get($id));
+		$this->Session->setFlash('Invalid Host.');
+		$this->redirect(array('action'=>'index'));		
 	}
 
 	function add($type = null, $id = null) {
@@ -84,7 +87,7 @@ class HostsController extends AppController {
 					$success = $this->Host->habtmAdd('Profile', $id, $this->data['Host']['Profile']);
 					break;
 				case "host":
-					$this->Host->create();
+					$this->Host->create(false);
 					$success = $this->Host->save($this->data);
 					$id = $this->Host->getLastInsertID();
 					break;
