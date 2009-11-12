@@ -142,7 +142,7 @@ class AppController extends Controller {
 			return;
 		}
 		//$this->redirect("/");
-		echo "<h2>Unrecoverable error:</h2><br />Error details dump:<br />\$method = ";
+		echo "<h3>Unrecoverable error:</h3><br />Error details dump:<br />\$method = ";
 		var_dump($method);
 		echo "<br />\$params = ";
 		var_dump($params);

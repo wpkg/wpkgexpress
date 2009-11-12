@@ -84,6 +84,7 @@ class HostsController extends AppController {
 			$success = false;
 			switch ($which) {
 				case "profile":
+					$this->Host->habtmDeleteAll('Profile', $id);
 					$success = $this->Host->habtmAdd('Profile', $id, $this->data['Host']['Profile']);
 					break;
 				case "host":

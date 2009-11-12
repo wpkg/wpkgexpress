@@ -1,3 +1,8 @@
+v1.0-r9
+=======
+Fixes:	- Associated packages for profiles and associated profiles for hosts were not being saved correctly when using the multi-select list to remove associations
+	- Deleting an associated package for a profile attempts to perform a redirect, which causes a missing controller error
+
 v1.0-r8
 =======
 Fixes:	- Blank page can occur during installation

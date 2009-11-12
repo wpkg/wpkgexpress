@@ -75,6 +75,7 @@ class ProfilesController extends AppController {
 			$success = false;
 			switch ($which) {
 				case "package":
+					$this->Profile->habtmDeleteAll('Package', $id);
 					$success = $this->Profile->habtmAdd('Package', $id, $this->data['Profile']['Package']);
 					break;
 				case "profile":
@@ -170,6 +171,7 @@ class ProfilesController extends AppController {
 					$packages = $packages['Package'];
 					$this->set(compact('packages', 'profile'));
 					$this->render('/elements/profilepackages', 'plain');
+					return;
 				} else {
 					$this->Session->setFlash("Profile's association with Package '$name' deleted.");
 					$this->redirect(array('action'=>'view', $type));
