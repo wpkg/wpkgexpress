@@ -132,7 +132,7 @@ class AppController extends Controller {
 
 	/* Catches all site errors, including HTTP errors */
 	function appError($method, $params) {
-		if (is_array($params) && is_array($params[0]) && !empty($params[0]['url']) && strtolower($params[0]['url']) == 'logout' && $this->Session->check('loggedIn')) {
+		if (is_array($params) && is_array($params[0]) && !empty($params[0]['url']) && strtolower($params[0]['url']) == 'logout') { // && $this->Session->check('loggedIn')) {
 			$this->Session->del('loggedIn');
 			$this->Session->setFlash('Logged out successfully.');
 			$this->redirect("/");

@@ -31,6 +31,9 @@ class WPKGImporter {
 	var $profIdCache = array();
 	var $hostIdCache = array();
 	
+	var $pkgReplace = array();
+	var $pkgNotUpd = array();
+	
 	// Single instance variable
 	private static $instance;
 	
@@ -67,6 +70,27 @@ class WPKGImporter {
 			foreach ($object as &$val)
 				$this->_convert2array($val);
 		}
+	}
+	
+	function _versionCompare($a, $b) {
+		$as = explode(".", $a);
+		$bs = explode(".", $b);
+		$al = count($as);
+		$bl = count($bs);
+		$length = ($al > $bl ? $al : $bl);
+		$ret = 0;
+		for ($i = 0; $i < $length; $i++) {
+			$av = (isset($as[$i]) && !empty($as[$i]) ? (int)$as[$i] : 0);
+			$bv = (isset($bs[$i]) && !empty($bs[$i]) ? (int)$bs[$i] : 0);
+			if ($av < $bv) {
+				$ret = -1;
+				break;
+			} else if ($av > $bv) {
+				$ret = 1;
+				break;
+			}
+		}
+		return $ret;
 	}
 	
 	function _moveAttribs(&$array) {
@@ -161,18 +185,22 @@ class WPKGImporter {
 		// (All) Package dependencies validation
 		$messages = array_merge_recursive($messages, $this->_validatePackageDepends($depends));
 
-		$ok = (empty($messages) || !isset($messages['Errors']) ? true : false);
-
-		// Save to database if all is OK
-		if ($ok) {
-			$packages = $xml['package'];
-			$this->_arrayify($packages);
-			for ($i = 0; $i < count($packages); $i++)
+		$saved = 0;
+		$packages = $xml['package'];
+		$bad = (isset($messages['Errors']) ? array_keys($messages['Errors']) : array());
+		$bad = array_merge($bad, $this->pkgNotUpd);
+		for ($i = 0; $i < count($packages); $i++) {
+			$pkgdepends = (isset($depends[$packages[$i]['Package']['id_text']]) ? $depends[$packages[$i]['Package']['id_text']] : array());
+			if (count(array_intersect(array_merge($pkgdepends, array($packages[$i]['Package']['id_text'])), $bad)) == 0) {
 				$this->_savePackage($packages[$i]);
-			$this->_savePackageDepends($depends);
+				$saved++;
+			} else if (isset($depends[$packages[$i]['Package']['id_text']]))
+				unset($depends[$packages[$i]['Package']['id_text']]);
 		}
+		$this->_savePackageDepends($depends);
 
-		return ($ok ? true : $messages);
+		$messages = array('saved' => $saved, 'total' => count($packages), 'messages' => $messages);
+		return $messages;
 	}
 	
 	function _createActionType(&$package, $type) {
@@ -346,6 +374,10 @@ class WPKGImporter {
 			$vars = $pkgArray['variable'];
 			unset($pkgArray['variable']);
 		}
+
+		// First delete any pre-existing package with the same ID that was previously found to have a lower revision
+		if (isset($this->pkgReplace[$pkgArray['Package']['id_text']]))
+			$pkgInst->delete($this->pkgReplace[$pkgArray['Package']['id_text']]);
 		
 		$pkgInst->create(false);
 		$pkgInst->save($pkgArray, array('validate' => false));
@@ -430,9 +462,22 @@ class WPKGImporter {
 
 		$pkgInst->set($package);
 		$result = $pkgInst->validates();
-		if (!$result)
-			$messages['Errors'][$package['Package']['id_text']] = array_values($pkgInst->invalidFields());
-
+		if (!$result) {
+			$errors = $pkgInst->invalidFields();
+			if (($key = array_search("That package already exists.", $errors)) !== false) {
+				unset($errors[$key]);
+				$existing = $pkgInst->find('first', array('conditions' => array('id_text' => $package['Package']['id_text']), 'fields' => array('id', 'revision'), 'recursive' => -1));
+				if ($this->_versionCompare($package['Package']['revision'], $existing['Package']['revision']) > 0) {
+					$this->pkgReplace[$package['Package']['id_text']] = $existing['Package']['id'];
+					$messages['Information'][$package['Package']['id_text']][] = "The package was upgraded from revision {$existing['Package']['revision']} to {$package['Package']['revision']}";
+				} else {
+					$this->pkgNotUpd[] = $package['Package']['id_text'];
+					$messages['Warnings'][$package['Package']['id_text']][] = "Found a pre-existing package (of the same ID) in the database with a higher revision than the imported one. Skipping.";
+				}
+			}
+			if (!empty($errors))
+				$messages['Errors'][$package['Package']['id_text']] = array_values($errors);
+		}
 		return $messages;
 	}
 	
@@ -505,17 +550,21 @@ class WPKGImporter {
 		// (All) Profile dependencies validation
 		$messages = array_merge_recursive($messages, $this->_validateProfileDepends($depends));
 		
-		$ok = (empty($messages) || !isset($messages['Errors']) ? true : false);
-
-		// Save to database if all is OK
-		if ($ok) {
-			$profiles = $xml['profile'];
-			for ($i = 0; $i < count($profiles); $i++)
+		$saved = 0;
+		$profiles = $xml['profile'];
+		$bad = (isset($messages['Errors']) ? array_keys($messages['Errors']) : array());
+		for ($i = 0; $i < count($profiles); $i++) {
+			$profdepends = (isset($depends[$profiles[$i]['id_text']]) ? $depends[$profiles[$i]['id_text']] : array());
+			if (count(array_intersect(array_merge($profdepends, array($profiles[$i]['id_text'])), $bad)) == 0) {
 				$this->_saveProfile($profiles[$i]);
-			$this->_saveProfileDepends($depends);
+				$saved++;
+			} else if (isset($depends[$profiles[$i]['id_text']]))
+				unset($depends[$profiles[$i]['id_text']]);
 		}
+		$this->_saveProfileDepends($depends);
 		
-		return ($ok ? true : $messages);
+		$messages = array('saved' => $saved, 'total' => count($profiles), 'messages' => $messages);
+		return $messages;
 	}
 
 	function _cutProfileDepends(&$profile) {
@@ -709,16 +758,18 @@ class WPKGImporter {
 			}
 		}
 
-		$ok = (empty($messages) || !isset($messages['Errors']) ? true : false);
-
-		// Save to database if all is OK
-		if ($ok) {
-			$hosts = $xml['host'];
-			for ($i = 0; $i < count($hosts); $i++)
+		$saved = 0;
+		$hosts = $xml['host'];
+		$bad = (isset($messages['Errors']) ? array_keys($messages['Errors']) : array());
+		for ($i = 0; $i < count($hosts); $i++) {
+			if (!in_array($hosts[$i]['name'], $bad)) {
 				$this->_saveHost($hosts[$i]);
+				$saved++;
+			}
 		}
-		
-		return ($ok ? true : $messages);
+
+		$messages = array('saved' => $saved, 'total' => count($hosts), 'messages' => $messages);
+		return $messages;
 	}
 	
 	function _cutHostProfiles(&$host) {

@@ -34,11 +34,13 @@ if (!function_exists('ordinal')) {
 		return $ret;
 	}
 }
-
-if ($data === true) {
-	echo "Uploaded " . ucwords($type) . " were imported successfully!<br />";
-} else {
-	echo "Uploaded " . ucwords($type) . (isset($data['Warnings']) && count($data) == 1 ? " were imported successfully, but with the following warnings:" : " were not imported");
+$saved = $data['saved'];
+$total = $data['total'];
+$data = $data['messages'];
+//if (empty($data) || !isset($data['Errors'])) //{
+	echo "$saved of $total uploaded " . ucwords($type) . " were imported successfully<br />";
+//else //} else {
+	//echo "Uploaded " . ucwords($type) . (isset($data['Warnings']) && count($data) == 1 ? " were imported successfully, but with the following warnings:" : " were not imported");
 	echo "<div class=\"messagesList\">";
 	// Here come the nasty-looking nested loops (needed for now, since certain depths need to be handled specially
 	foreach ($data as $k => $v) {
@@ -89,5 +91,5 @@ if ($data === true) {
 		echo "</ul>";
 	}
 	echo "</div>";
-}
+//}
 ?>

@@ -1,3 +1,10 @@
+v1.0-r10
+=======
+Fixes:	- missingController error when session has timed out and the logout link is clicked
+	- Warnings and other less critical messages are not being shown during XML import
+Enhancements:	- For Packages imported which already exist in the database (by WPKG package id), if the imported Package has a higher revision than the one in the database, the Package in the database will be overwritten
+		- Imported Packages, Profiles, and Hosts (and their dependencies) which did not have any validation errors will be saved, when some others did have errors. The total successfully saved is now shown.
+
 v1.0-r9
 =======
 Fixes:	- Associated packages for profiles and associated profiles for hosts were not being saved correctly when using the multi-select list to remove associations
