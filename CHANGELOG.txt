@@ -1,3 +1,10 @@
+v1.0-r11
+========
+Fixes:	- Packages' revision and priority fields do not default to zero when left blank
+	- The Profile edit form and Host edit form incorrectly show a text input field for the "Enabled" attribute instead of a checkbox
+Enhancements:	- Unicode characters are now accepted in fields that were previously validated using regexps with only the English alphabet
+			* Specifically, this affects the Package ID and Profile ID fields
+
 v1.0-r10
 =======
 Fixes:	- missingController error when session has timed out and the logout link is clicked

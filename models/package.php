@@ -31,7 +31,7 @@ class Package extends AppModel {
 	var $validate = array(
 		'id_text' => array(
 			'alphanumeric' => array(
-				'rule' => array('custom', '/^[a-z0-9]+[a-z0-9_\-]*$/i'),
+				'rule' => array('custom', '/^[\p{Ll}\p{Lm}\p{Lo}\p{Lt}\p{Lu}\p{Nd}]{1}[\p{Ll}\p{Lm}\p{Lo}\p{Lt}\p{Lu}\p{Nd}_\-]*$/mu'), // '/^[a-z0-9]+[a-z0-9_\-]*$/i'
 				'message' => "The package's id must start with a letter or number and only contain: letters, numbers, underscores, and hyphens.",
 				'last' => true
 			),
@@ -43,11 +43,15 @@ class Package extends AppModel {
 		),
 		'revision' => array(
 			'rule' => array('custom', '/^\d+(\.\d+)*$/'),
-			'message' => "The package's revision attribute is not formatted properly. It must start with a digit and if you have periods, you must have at least one digit after each period.",
+			'required' => false,
+			'allowEmpty' => true,
+			'message' => "The package's revision attribute is not formatted properly. It must start with a digit. If it contains periods, you must have at least one digit after each period.",
 			'last' => true
 		),
 		'priority' => array(
 			'rule' => 'int_ok',
+			'required' => false,
+			'allowEmpty' => true,
 			'message' => "The package's priority attribute is not an integer.",
 			'last' => true
 		),
@@ -81,6 +85,23 @@ class Package extends AppModel {
 			'last' => true
 		)
 	);
+	
+	/*function defaultOnEmpty($data, $fn, $fnparams, $default) {
+		if (!is_null($fnparams) && !is_array($fnparams))
+			$fnparams = array($fnparams);
+
+		$field = array_shift(array_keys($data));
+		if (trim($data[$field]) == "")
+			$data[$field] = $this->data['Package'][$field] = $default;
+
+		if (in_array($fn, get_class_methods('Package')))
+			$ret = $this->dispatchMethod($fn, array_merge(array($data), array($fnparams)));
+		else {
+			$Validation =& Validation::getInstance();
+			$ret = $Validation->dispatchMethod($fn, array_merge(array($data[$field]), $fnparams));
+		}
+		return $ret;
+	}*/
 
 	function checkRange($data) {
 		$field = array_shift(array_keys($data));
@@ -165,6 +186,18 @@ class Package extends AppModel {
 			$queryData['order'][0]['Package.revision'] = "+0 " . $queryData['order'][0]['Package.revision'];
 		}
 		return $queryData;
+	}
+	
+	function beforeSave() {
+		if (isset($this->data['Package']['revision'])) {
+			if (trim($this->data['Package']['revision']) == "")
+				$this->data['Package']['revision'] = 0;
+		}
+		if (isset($this->data['Package']['priority'])) {
+			if (trim($this->data['Package']['priority']) == "")
+				$this->data['Package']['priority'] = 0;
+		}
+		return true;
 	}
 
 	function getAll() {

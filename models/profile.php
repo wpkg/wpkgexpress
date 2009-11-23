@@ -31,7 +31,7 @@ class Profile extends AppModel {
 	var $validate = array(
 		'id_text' => array(
 			'alphanumeric' => array(
-				'rule' => array('custom', '/^[a-z0-9]+[a-z0-9_\-]*$/i'),
+				'rule' => array('custom', '/^[\p{Ll}\p{Lm}\p{Lo}\p{Lt}\p{Lu}\p{Nd}]{1}[\p{Ll}\p{Lm}\p{Lo}\p{Lt}\p{Lu}\p{Nd}_\-]*$/mu'), //array('custom', '/^[a-z0-9]+[a-z0-9_\-]*$/i'),
 				'message' => "The profile's id must start with a letter or number and only contain: letters, numbers, underscores, and hyphens.",
 				'last' => true
 			),
