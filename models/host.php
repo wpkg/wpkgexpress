@@ -116,7 +116,7 @@ class Host extends AppModel {
 		return $this->find('first', array('conditions' => array('Host.id' => $hostId), 'fields' => array('Host.id')));
 	}
 
-	function getAllForXML() {
+	function getAllForXML($id = null, $getDisabled = false) {
 		$this->recursive = 1;
 		
 		$this->bindModel(array('hasMany' => array(
@@ -133,11 +133,14 @@ class Host extends AppModel {
 		$this->hasAndBelongsToMany['Profile']['order'] = 'Profile.id_text ASC';
 		$this->hasOne['MainProfile']['fields'] = array('MainProfile.id', 'MainProfile.id_text');
 
-		$conditions = array('Host.enabled' => true);
-		$fields = array('Host.id', 'Host.name', 'MainProfile.id_text');
+		$conditions = ($getDisabled ? array() : array('Host.enabled' => true));
+		$fields = array('Host.id', 'Host.name', 'Host.enabled', 'MainProfile.id_text');
 		$order = array('Host.position' => 'asc');
 
-		return $this->find('all', array('conditions' => $conditions, 'fields' => $fields, 'order' => $order));
+		if ($id)
+			return $this->find('all', array('conditions' => array('Host.id' => $id) + $conditions, 'fields' => $fields, 'order' => $order));
+		else
+			return $this->find('all', array('conditions' => $conditions, 'fields' => $fields, 'order' => $order));
 	}
 
 

@@ -26,9 +26,4 @@ For the latest updates and relevant information for this project, visit http://c
 
 Upgrading
 =========
-1. Backup the following files from your existing installation:
-	- config/core.php
-	- config/database.php
-	- config/wpkgExpress.php
-2. Overwrite the files from your existing installation with the files contained in this distribution
-3. Restore your backed up files, overwriting the ones from this distribution
+See UPGRADE.txt.

@@ -107,8 +107,8 @@ class AppController extends Controller {
 
 	/* Authenticate either web or XML access credentials */
 	function auth($user, $pwd, $isXML = false) {
-		if ($this->Configuration->read('Auth.' . ($isXML == true ? 'xml' : '') . 'user') == $user) {
-			if ($this->Configuration->read('Auth.' . ($isXML == true ? 'xml' : '') . 'password') == $this->__hashPwd($pwd))
+		if ($this->Configuration->read(($isXML == true ? 'XMLFeed' : 'Auth') . '.' . ($isXML == true ? 'xml' : '') . 'user') == $user) {
+			if ($this->Configuration->read(($isXML == true ? 'XMLFeed' : 'Auth') . '.' . ($isXML == true ? 'xml' : '') . 'password') == $this->__hashPwd($pwd))
 				return true;
 		}
 		return false;
@@ -163,6 +163,58 @@ class AppController extends Controller {
 		$v->layout = 'plain';
 		$v->helpers = array('Html') + $extraHelpers;
 		return $v->element($name, $data, true);
+	}
+	
+	function array_compare($array1, $array2) {
+		$diff = array();
+		foreach ($array1 as $key => $value) {
+			if (!array_key_exists($key,$array2))
+				$diff[0][$key] = $value;
+			else if (is_array($value)) {
+				if (!is_array($array2[$key])) {
+					$diff[0][$key] = $value;
+					$diff[1][$key] = $array2[$key];
+				} else {
+					$new = $this->array_compare($value, $array2[$key]);
+					if (!empty($new)) {
+						if (isset($new[0]))
+							$diff[0][$key] = $new[0];
+						if (isset($new[1]))
+							$diff[1][$key] = $new[1];
+					}
+				}
+			} else if ($array2[$key] !== $value) {
+				 $diff[0][$key] = $value;
+				 $diff[1][$key] = $array2[$key];
+			}
+		}
+		foreach ($array2 as $key => $value) {
+			if (!array_key_exists($key,$array1))
+				$diff[1][$key] = $value;
+		}
+		
+		return $diff;
+	}
+	
+	function arrayFlip($array) {
+		if (empty($array))
+			return (array)$array;
+		foreach ((array)$array as $k => $v) {
+			if (is_array($v)) {
+				$array[$k] = $this->arrayFlip($v);
+			} else {
+				$array[] = $k;
+				unset($array[$k]);
+			}
+		}
+		return (array)$array;
+	}
+	
+	function extractChildren($data) {
+		if (empty($data))
+			return (array)$data;
+		else
+			return array_combine(array_map(create_function('$key', 'return substr($key, strrpos($key, ".") + 1);'), array_keys(Set::flatten($data))), array_values(Set::flatten($data)));
 	}
 }
 ?>

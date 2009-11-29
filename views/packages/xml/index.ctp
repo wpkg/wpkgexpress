@@ -20,8 +20,8 @@
  *
  */
 ?>
-<packages>
 <?php
+$outXML = "<packages>";
 foreach ($packages as $package) {
 	$XML_Checks = "";
 	$XML_Actions = "";
@@ -249,7 +249,8 @@ foreach ($packages as $package) {
 		if (!empty($variables))
 			$XML_Variables = $xml->serialize($variables);
 	}
-	echo $xml->elem('package', $pkg_attribs, $XML_Variables . $XML_Depends . $XML_Checks . $XML_Actions, true);
+	$outXML .= ($exportdisabled && $package['Package']['enabled'] == false ? "<!--" . ($formatxml ? "\n" : " ") : "") . $xml->elem('package', $pkg_attribs, $XML_Variables . $XML_Depends . $XML_Checks . $XML_Actions, true) . ($exportdisabled && $package['Package']['enabled'] == false ? ($formatxml ? "\n" : " ") . "-->" . ($formatxml ? "\n" : "") : "");
 }
+$outXML .= "</packages>";
+echo ($formatxml ? "\n" . $xmlpp->indent($outXML) : $outXML);
 ?>
-</packages>

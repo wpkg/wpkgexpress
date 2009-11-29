@@ -27,7 +27,7 @@ class Package extends AppModel {
 
 	var $name = 'Package';
 	var $displayField = 'name';
-	var $actsAs = array('Containable');
+	var $actsAs = array('Containable', 'ExtendAssociations');
 	var $validate = array(
 		'id_text' => array(
 			'alphanumeric' => array(
@@ -252,7 +252,7 @@ class Package extends AppModel {
 		return $this->PackageDependency->find('list', array('fields' => $fields, 'order' => $order, 'conditions' => $conditions));
 	}
 
-	function getAllForXML($id = null) {
+	function getAllForXML($id = null, $getDisabled = false) {
 		$this->recursive = 2;
 		
 		$this->bindModel(array('hasMany' => array(
@@ -297,8 +297,9 @@ class Package extends AppModel {
 		);
 		$this->hasAndBelongsToMany['PackageDependency']['fields'] = array('PackageDependency.id_text');
 
-		$conditions = array('Package.enabled' => true);
-		$fields = array('Package.name',
+		$conditions = ($getDisabled ? array() : array('Package.enabled' => true));
+		$fields = array('Package.enabled',
+				'Package.name',
 				'Package.revision',
 				'Package.priority',
 				'Package.execute',
@@ -310,7 +311,7 @@ class Package extends AppModel {
 		$contain = array('PackageAction', 'PackageAction.ExitCode', 'Variable', 'PackageCheck', 'PackageCheck.Childcheck', 'PackageCheck.Parentcheck', 'PackageDependency');
 
 		if ($id)
-			return $this->find('first', array('conditions' => array('Package.id' => $id), 'fields' => $fields, 'order' => $order, 'contain' => $contain));
+			return $this->find('first', array('conditions' => array('Package.id' => $id) + $conditions, 'fields' => $fields, 'order' => $order, 'contain' => $contain));
 		else
 			return $this->find('all', array('conditions' => $conditions, 'fields' => $fields, 'order' => $order, 'contain' => $contain));
 	}

@@ -30,7 +30,7 @@ class PackagesController extends AppController {
 	var $name = 'Packages';
 	var $layout = 'main';
 	var $components = array('Session', 'RequestHandler');
-	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript', 'Number');
+	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript', 'Number', 'Xmlpp');
 	var $paginate = array('limit' => 25,
 			      'page' => 1,
 			      'fields' => array(
@@ -50,9 +50,11 @@ class PackagesController extends AppController {
 	);
 
 	function index() {
-		if ($this->RequestHandler->isXml())
-			$this->set('packages', $this->Package->getAllForXML());
-		else {
+		if ($this->RequestHandler->isXml()) {
+			$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+			$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+			$this->set('packages', $this->Package->getAllForXML(null, $exportdisabled));
+		} else {
 			$this->set('isAjax', $this->RequestHandler->isAjax());
 			$this->set('packages', $this->paginate());
 		}
@@ -72,12 +74,18 @@ class PackagesController extends AppController {
 
 		switch ($type) {
 			case null:
-				App::import('Helper', 'Tree');
-				$this->set('tree', new TreeHelper());
 				if (($package = $this->Package->get($id)) !== false) {
+					if ($this->RequestHandler->isXml()) {
+						$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+						$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+						$package = $this->Package->getAllForXML($id, $exportdisabled);
+					} else {
+						App::import('Helper', 'Tree');
+						$this->set('tree', new TreeHelper());
+						$this->set('packageChecks', $this->Package->PackageCheck->getThreadedForPackage($id));
+						$this->set('packageActions', $this->Package->PackageAction->getAllForPackage($id));
+					}
 					$this->set(compact('package'));
-					$this->set('packageChecks', $this->Package->PackageCheck->getThreadedForPackage($id));
-					$this->set('packageActions', $this->Package->PackageAction->getAllForPackage($id));
 				} else {
 					$this->Session->setFlash('Invalid Package.');
 					$this->redirect(array('action'=>'index'));

@@ -29,7 +29,7 @@ class HostsController extends AppController {
 	var $name = 'Hosts';
 	var $layout = 'main';
 	var $components = array('Session', 'RequestHandler');
-	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript');
+	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript', 'Xmlpp');
 	var $paginate = array('limit' => 25,
 			      'page' => 1,
 			      'fields'=> array(
@@ -46,9 +46,11 @@ class HostsController extends AppController {
 	);
 	
 	function index() {
-		if ($this->RequestHandler->isXml())
-			$this->set('hosts', $this->Host->getAllForXML());
-		else {
+		if ($this->RequestHandler->isXml()) {
+			$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+			$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+			$this->set('hosts', $this->Host->getAllForXML(null, $exportdisabled));
+		} else {
 			$this->paginate['contain'] = array('MainProfile');
 			$this->set('isAjax', $this->RequestHandler->isAjax());
 			$this->set('hosts', $this->paginate());
@@ -58,6 +60,11 @@ class HostsController extends AppController {
 	function view($id = null) {
 		if ($id && ctype_digit($id)) {
 			if (($host = $this->Host->get($id)) !== false) {
+				if ($this->RequestHandler->isXml()) {
+					$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+					$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+					$host = $this->Host->getAllForXML(null, $exportdisabled);
+				}
 				$this->set(compact('host'));
 				return;
 			}

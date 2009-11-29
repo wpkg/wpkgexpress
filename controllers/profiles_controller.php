@@ -28,7 +28,7 @@ class ProfilesController extends AppController {
 	var $name = 'Profiles';
 	var $layout = 'main';
 	var $components = array('Session', 'RequestHandler');
-	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript');
+	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript', 'Xmlpp');
 	var $paginate = array('limit' => 25,
 			      'page' => 1,
 			      'fields'=> array(
@@ -42,9 +42,11 @@ class ProfilesController extends AppController {
 	);
 
 	function index() {
-		if ($this->RequestHandler->isXml())
-			$this->set('profiles', $this->Profile->getAllForXML());
-		else {
+		if ($this->RequestHandler->isXml()) {
+			$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+			$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+			$this->set('profiles', $this->Profile->getAllForXML(null, $exportdisabled));
+		} else {
 			$this->set('isAjax', $this->RequestHandler->isAjax());
 			$this->set('profiles', $this->paginate());
 		}
@@ -53,6 +55,11 @@ class ProfilesController extends AppController {
 	function view($id = null) {
 		if ($id && ctype_digit($id)) {
 			if (($profile = $this->Profile->get($id, true)) !== false) {
+				if ($this->RequestHandler->isXml()) {
+					$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+					$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+					$profile = $this->Profile->getAllForXML(null, $exportdisabled);
+				}
 				$this->set(compact('profile'));
 				return;
 			}

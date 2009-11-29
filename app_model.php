@@ -21,7 +21,7 @@
  */
 class AppModel extends Model {
 
-	function afterFind($results, $primary=false) {
+	function afterFind($results, $primary = false) {
 	    	if($primary == true) {
 	    	   if(Set::check($results, '0.0')) {
 	    	      $fieldName = key($results[0][0]);
@@ -32,6 +32,19 @@ class AppModel extends Model {
 	    	    }
 	    	}	
 	    	return $results;
+	}
+	
+	function arrayMap($callback, $arr) {
+		$results = array();
+		$args = array();
+		if(func_num_args() > 2)
+			$args = (array)array_shift(array_slice(func_get_args(), 2));
+		foreach($arr as $key => $value) {
+			$temp = $args;
+			array_unshift($temp, $value);
+			$results[$key] = call_user_func_array($callback, $temp);
+		}
+		return $results;
 	}
 
 }

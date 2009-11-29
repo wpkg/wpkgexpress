@@ -376,8 +376,13 @@ class WPKGImporter {
 		}
 
 		// First delete any pre-existing package with the same ID that was previously found to have a lower revision
-		if (isset($this->pkgReplace[$pkgArray['Package']['id_text']]))
-			$pkgInst->delete($this->pkgReplace[$pkgArray['Package']['id_text']]);
+		if (isset($this->pkgReplace[$pkgArray['Package']['id_text']])) {
+			$oldID = $this->pkgReplace[$pkgArray['Package']['id_text']];
+			$oldhabtm = $pkgInst->hasAndBelongsToMany;
+			$pkgInst->unbindModel(array('hasAndBelongsToMany' => array('Profile', 'PackageDependency')), false);
+			$pkgInst->delete($oldID);
+			$pkgInst->bindModel(array('hasAndBelongsToMany' => $oldhabtm), false);
+		}
 		
 		$pkgInst->create(false);
 		$pkgInst->save($pkgArray, array('validate' => false));
@@ -401,6 +406,18 @@ class WPKGImporter {
 		if (isset($vars)) {
 			$this->_saveVariables($vars, $pkgId, VARIABLE_TYPE_PACKAGE);
 			unset($vars);
+		}
+		
+		// If the Package was replaced, update old associations to point to the new Package
+		if (isset($oldID)) {
+			$pkgInst->PackagesProfile->updateAll(
+				array('package_id' => $pkgId),
+				array('package_id' => $oldID)
+			);
+			$pkgInst->PackagesPackage->updateAll(
+				array('dependency_id' => $pkgId),
+				array('dependency_id' => $oldID)
+			);
 		}
 	}
 

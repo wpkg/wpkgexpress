@@ -1,3 +1,11 @@
+v1.0-r12
+========
+Fixes:	- When importing, Profiles and dependent Packages that are associated with Packages that are upgraded, lose those associations after Package upgrade
+Enhancements:	- Web authentication username and password can be changed in the Admin section
+		- Formatted XML output can now be toggled in the Admin section
+		- Exporting of disabled items as XML comments can now be toggled in the Admin section
+		- Individual items can once again be exported by attaching ".xml" to the item's ID in the URL (i.e. http://myserver/wpkgEXpress/packages/view/7.xml)
+
 v1.0-r11
 ========
 Fixes:	- Packages' revision and priority fields do not default to zero when left blank

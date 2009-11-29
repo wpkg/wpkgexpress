@@ -35,9 +35,11 @@ class Installer extends AppModel {
 		'password' => array('type' => 'string'),
 		'user' => array('type' => 'string'),
 		'secure' => array('type' => 'boolean'),
+		'exportdisabled' => array('type' => 'boolean'),
 		'protectxml' => array('type' => 'boolean'),
 		'xmlpassword' => array('type' => 'string'),
-		'xmluser' => array('type' => 'string')
+		'xmluser' => array('type' => 'string'),
+		'formatxml' => array('type' => 'boolean')
 	);
 	var $validate = array(
 		array(
@@ -83,7 +85,8 @@ class Installer extends AppModel {
 				'rule' => 'notEmpty',
 				'required' => true,
 				'allowEmpty' => false,
-				'message' => 'You must enter a username'
+				'message' => 'You must enter a username',
+				'type' => 'Auth'
 			),
 			'password' => array(
 				'empty' => array(
@@ -91,7 +94,8 @@ class Installer extends AppModel {
 					'required' => true,
 					'allowEmpty' => false,
 					'last' => true,
-					'message' => 'You must enter a password'
+					'message' => 'You must enter a password',
+					'type' => 'Auth'
 				),
 				'minlength' => array(
 					'rule' => array('minLength', 5),
@@ -111,20 +115,40 @@ class Installer extends AppModel {
 			'secure' => array(
 				'rule' => 'valid_bool',
 				'required' => true,
-				'message' => 'Invalid choice'
+				'message' => 'Invalid choice',
+				'savetype' => 'int',
+				'type' => 'System'
 			),
 			'protectxml' => array(
 				'rule' => 'valid_bool',
 				'required' => true,
-				'message' => 'Invalid choice'
+				'message' => 'Invalid choice',
+				'savetype' => 'int',
+				'type' => 'XMLFeed'
 			),
 			'xmluser' => array(
 				'rule' => 'valid_xmluser',
-				'message' => 'You must enter a username'
+				'message' => 'You must enter a username',
+				'type' => 'XMLFeed'
 			),
 			'xmlpassword' => array(
 				'rule' => 'valid_xmlpwd',
-				'message' => 'Password length must be between 3 and 15 characters'
+				'message' => 'Password length must be between 3 and 15 characters',
+				'type' => 'XMLFeed'
+			),
+			'exportdisabled' => array(
+				'rule' => 'valid_bool',
+				'required' => true,
+				'message' => 'Invalid choice',
+				'savetype' => 'int',
+				'type' => 'XMLFeed'
+			),
+			'formatxml' => array(
+				'rule' => 'valid_bool',
+				'required' => true,
+				'message' => 'Invalid choice',
+				'savetype' => 'int',
+				'type' => 'XMLFeed'
 			)
 		),
 		array(
@@ -143,6 +167,44 @@ class Installer extends AppModel {
 			)
 		)
 	);
+	
+	var $configSections = array(
+		'Auth' => 'Auth',
+		'System' => 'System',
+		'XMLFeed' => 'XMLFeed'
+	);
+	
+	function getSettings($type = false) {
+		$settings = array();
+		$rules = (isset($this->validate[1]) ? $this->validate[1] : $this->validate);
+		foreach ($rules as $field => $v) {
+			if (!isset($v['type'])) {
+				$vfirst = current($v);
+				$fieldtype = $vfirst['type'];
+			} else
+				$fieldtype = $v['type'];
+			if (($type === false) || ($type === true) || (strtoupper($type) == strtoupper($fieldtype))) {
+				if ($type === true)
+					$a = array($field);
+				else
+					$a = array($field => $v);
+				if ($type === false || $type === true)
+					$a = array($fieldtype => $a);
+				$settings = array_merge_recursive($settings, $a);
+			}
+		}
+		return $settings;
+	}
+
+	function getSaved(&$config, $type = false) {
+		if ($type === false)
+			$saved = $this->arrayMap(array($config, 'read'), $this->configSections);
+		else
+			$saved = $config->read($type);
+		if (isset($saved['General']));
+			unset($saved['General']);
+		return $saved;
+	}
 
 	function step($step) {
 		$this->validate = $this->validate[$step-1];

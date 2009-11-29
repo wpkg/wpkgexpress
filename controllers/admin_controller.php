@@ -32,6 +32,11 @@ class AdminController extends AppController {
 	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript');
 
 	function index() {
+		$installer =& ClassRegistry::init('Installer');
+		$types = array_keys($installer->getSettings());
+		foreach ($types as $v)
+				$this->set($v . "Errs", array());
+		
 		if (!empty($this->data)) {
 			$msg = '';
 			$files = array('packages' => XSD_PATH_PACKAGES, 'profiles' => XSD_PATH_PROFILES, 'hosts' => XSD_PATH_HOSTS);
@@ -43,7 +48,6 @@ class AdminController extends AppController {
 					if ($this->isUploadedFile($this->data['Import'][$type]) === true) {
 						$result = WPKGImporter::getInstance()->validateXML($xmlFileName, $xsdFileName);
 						if ($result === true) {
-							// XSD Validation passed, so go ahead and import
 							$result = WPKGImporter::getInstance()->{'import' . ucwords($type)}($xmlFileName);
 							$msg .= $this->element('importResults', array('data' => $result, 'type' => strtolower($type)));
 						} else
@@ -51,69 +55,52 @@ class AdminController extends AppController {
 					}
 					next($files);
 				}
-			} else if (isset($this->data['XMLFeed'])) {
-				$installer =& ClassRegistry::init('Installer');
-				$validation = $installer->validate[1];
-				$installer->validate = array_slice($validation, -3, null, true);
+			} else {
+				$verboseTypes = array(
+					'XMLFeed' => 'XML Feed',
+					'Auth' => 'Authentication'
+				);
+
+				$type = ucwords(next(array_keys($this->data)));
+				$installer->validate = $installer->getSettings($type);
+				$installer->data = array('Installer' => $this->data[$type]);
 				
-				// Let the user leave the password field blank if they do not wish to change the existing password
-				if (empty($this->data['XMLFeed']['xmlpassword']))
-					unset($installer->validate['xmlpassword']);
-				
-				$installer->data = array('Installer' => $this->data['XMLFeed']);
+				// Let the user leave any password field blank if they do not wish to change the existing password
+				foreach ($installer->validate as $field => $v) {
+					if (stripos($field, "password") !== false && empty($this->data[$type][$field])) {
+						unset($this->data[$type][$field]);
+						unset($installer->validate[$field]);
+					}
+				}
+
 				if ($installer->validates()) {
-					$settings = array_keys($installer->validate);
-					foreach ($settings as $name) {
-						if ($name == 'xmlpassword')
-	 						$data = $this->__hashPwd($this->data['XMLFeed'][$name]);
-						else if ($name == 'protectxml')
-							$this->data['XMLFeed'][$name] = $data = (int)$this->data['XMLFeed'][$name];
-						else
-							$data = $this->data['XMLFeed'][$name];
-						$this->Configuration->write("Auth.$name", $data);
+					foreach ($installer->validate as $field => $v) {
+						if (isset($installer->validate[$field]['savetype']))
+							settype($this->data[$type][$field], $installer->validate[$field]['savetype']);
+
+						if (stripos($field, "password") !== false)
+	 						$this->data[$type][$field] = $this->__hashPwd($this->data[$type][$field]);
+						
+						$this->Configuration->write("$type.$field", $this->data[$type][$field]);
 					}
 					$this->Configuration->save();
-					$msg = "XML Feed Access settings saved";
+					$msg = (isset($verboseTypes[$type]) ? $verboseTypes[$type] : $type) . " settings saved";
+					$errors = array();
 				} else
-					$xmlFeedAccessErrs = $installer->validationErrors;
-			} else if (isset($this->data['System'])) {
-				$installer =& ClassRegistry::init('Installer');
-				$validation = $installer->validate[1];
-				$installer->validate = array_slice($validation, 2, -3, true);
-				
-				$installer->data = array('Installer' => $this->data['System']);
-				if ($installer->validates()) {
-					$settings = array_keys($installer->validate);
-					foreach ($settings as $name) {
-						if ($name == 'secure')
-							$this->data['System'][$name] = $data = (int)$this->data['System'][$name];
-						else
-							$data = $this->data['System'][$name];
-						$this->Configuration->write("System.$name", $data);
-					}
-					$this->Configuration->save();
-					$msg = "System settings saved";
-				} else
-					$SystemErrs = $installer->validationErrors;
+					$errors = $installer->validationErrors;
+					
+				$this->set($type . 'Errs', $errors);
 			}
 			$this->Session->setFlash((empty($msg) ? 'An error occurred while processing your input' : $msg));
 		}
 
-		$installer =& ClassRegistry::init('Installer');
-		$settings = array_keys(array_slice($installer->validate[1], -3, null, true));
-		foreach ($settings as $name)
-			if ($name != 'xmlpassword')
-				$this->data['XMLFeed'][$name] = $this->Configuration->read("Auth.$name");
-		if (!isset($xmlFeedAccessErrs))
-			$xmlFeedAccessErrs = array();
-		$this->set(compact('xmlFeedAccessErrs'));
-		
-		$settings = array_keys(array_slice($installer->validate[1], 2, -3, true));
-		foreach ($settings as $name)
-			$this->data['System'][$name] = $this->Configuration->read("System.$name");
-		if (!isset($SystemErrs))
-			$SystemErrs = array();
-		$this->set(compact('SystemErrs'));
+		$this->data = $installer->getSaved($this->Configuration);
+		foreach ($this->data as $t => $aVals) {
+			foreach ($aVals as $k => $v) {
+				if (stripos($k, "password") !== false)
+					unset($this->data[$t][$k]);
+			}
+		}
 	}
 }
 ?>

@@ -96,7 +96,7 @@ class Profile extends AppModel {
 		return $this->find('first', array('conditions' => array('Profile.id' => $profId), 'fields' => array('Profile.id')));
 	}
 
-	function getAllForXML() {
+	function getAllForXML($id = null, $getDisabled = false) {
 		$this->recursive = 1;
 		
 		$this->bindModel(array('hasMany' => array(
@@ -111,11 +111,14 @@ class Profile extends AppModel {
 		$this->hasAndBelongsToMany['Package']['conditions'] = array('Package.enabled' => true);
 		$this->hasAndBelongsToMany['Package']['fields'] = array('Package.id', 'Package.id_text');
 
-		$conditions = array('Profile.enabled' => true);
-		$fields = array('Profile.id', 'Profile.id_text');
+		$conditions = ($getDisabled ? array() : array('Profile.enabled' => true));
+		$fields = array('Profile.id', 'Profile.id_text', 'Profile.enabled');
 		$order = array('Profile.id_text' => 'asc');
 
-		return $this->find('all', array('conditions' => $conditions, 'fields' => $fields, 'order' => $order));
+		if ($id)
+			return $this->find('first', array('conditions' => array('Profile.id' => $id) + $conditions, 'fields' => $fields, 'order' => $order));
+		else
+			return $this->find('all', array('conditions' => $conditions, 'fields' => $fields, 'order' => $order));
 	}
 
 	function getList($conditions = array(), $isDepend = false) {
