@@ -104,7 +104,6 @@ if (!$isAjax) {
 <?php
 $sortDir = $paginator->sortDir();
 $sortKey = $paginator->sortKey();
-echo $debugg . "<br />";
 ?>
 
 <table cellpadding="0" cellspacing="0">

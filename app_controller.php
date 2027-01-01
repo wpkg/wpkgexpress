@@ -1,47 +1,31 @@
 <?php
-/* SVN FILE: $Id: app_controller.php 6311 2008-01-02 06:33:52Z phpnut $ */
-/**
- * Short description for file.
+/*
+ * wpkgExpress : A web-based frontend to wpkg
+ * Copyright 2009 Brian White
  *
- * This file is application-wide controller file. You can put all
- * application-wide controller-related methods here.
+ * This file is part of wpkgExpress.
  *
- * PHP versions 4 and 5
+ * wpkgExpress is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
- * CakePHP(tm) :  Rapid Development Framework <http://www.cakephp.org/>
- * Copyright 2005-2008, Cake Software Foundation, Inc.
- *								1785 E. Sahara Avenue, Suite 490-204
- *								Las Vegas, Nevada 89104
+ * wpkgExpress is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  *
- * Licensed under The MIT License
- * Redistributions of files must retain the above copyright notice.
+ * You should have received a copy of the GNU General Public License
+ * along with wpkgExpress.  If not, see <http://www.gnu.org/licenses/>.
  *
- * @filesource
- * @copyright		Copyright 2005-2008, Cake Software Foundation, Inc.
- * @link				http://www.cakefoundation.org/projects/info/cakephp CakePHP(tm) Project
- * @package			cake
- * @subpackage		cake.app
- * @since			CakePHP(tm) v 0.2.9
- * @version			$Revision: 6311 $
- * @modifiedby		$LastChangedBy: phpnut $
- * @lastmodified	$Date: 2008-01-02 01:33:52 -0500 (Wed, 02 Jan 2008) $
- * @license			http://www.opensource.org/licenses/mit-license.php The MIT License
- */
-/**
- * Short description for class.
- *
- * Add your application-wide methods in the class below, your controllers
- * will inherit them.
- *
- * @package		cake
- * @subpackage	cake.app
  */
 class AppController extends Controller {
 	var $components = array('Security', 'Session', 'Configuration', 'RequestHandler');
+	var $helpers = array('Html', 'Form');
 	var $_cancelAction = false;
 
 	function beforeFilter() {
-		if (!$this->RequestHandler->isSSL())
+		if ($this->Configuration->read('System.secure') == true && !$this->RequestHandler->isSSL())
 			$this->__forceSSL();
 		if ($this->RequestHandler->isAjax() || $this->RequestHandler->isXml())
 			Configure::write('debug', 0);
@@ -83,6 +67,11 @@ class AppController extends Controller {
 			}
 		}
 	}
+	
+	function beforeRender() {
+		// Default search type
+		$this->set('curType', (in_array($this->name, array('Packages', 'Profiles', 'Hosts')) ? strtolower($this->name) : 'all'));
+	}
 
 	/* Generate a CakePHP url array containing the originally requested url -- useful for knowing where to redirect after login */
 	function _getRequestedURL() {
@@ -118,8 +107,8 @@ class AppController extends Controller {
 
 	/* Authenticate either web or XML access credentials */
 	function auth($user, $pwd, $isXML = false) {
-		if ($this->Configuration->read('Auth.' . ($isXML == true ? 'xml' : '') . 'user') == $user) {
-			if ($this->Configuration->read('Auth.' . ($isXML == true ? 'xml' : '') . 'password') == $this->__hashPwd($pwd))
+		if ($this->Configuration->read(($isXML == true ? 'XMLFeed' : 'Auth') . '.' . ($isXML == true ? 'xml' : '') . 'user') == $user) {
+			if ($this->Configuration->read(($isXML == true ? 'XMLFeed' : 'Auth') . '.' . ($isXML == true ? 'xml' : '') . 'password') == $this->__hashPwd($pwd))
 				return true;
 		}
 		return false;
@@ -143,12 +132,21 @@ class AppController extends Controller {
 
 	/* Catches all site errors, including HTTP errors */
 	function appError($method, $params) {
-		if (is_array($params) && is_array($params[0]) && !empty($params[0]['url']) && strtolower($params[0]['url']) == 'logout' && $this->Session->check('loggedIn')) {
+		if (is_array($params) && is_array($params[0]) && !empty($params[0]['url']) && strtolower($params[0]['url']) == 'logout') { // && $this->Session->check('loggedIn')) {
 			$this->Session->del('loggedIn');
 			$this->Session->setFlash('Logged out successfully.');
-			$this->redirect(array('action'=>'index'));
+			$this->redirect("/");
+			return;
+		} else if (is_array($params) && isset($params[0]['className']) && $params[0]['className'] == 'ConnectionManager' && !file_exists(APP . "do_not_remove")) {
+			$this->redirect(array('controller' => 'installer'));
+			return;
 		}
-		$this->redirect("/");
+		//$this->redirect("/");
+		echo "<h3>Unrecoverable error:</h3><br />Error details dump:<br />\$method = ";
+		var_dump($method);
+		echo "<br />\$params = ";
+		var_dump($params);
+		exit;
 	}
 	
 	/* Taken from: http://book.cakephp.org/view/548/Validating-Uploads */
@@ -165,6 +163,58 @@ class AppController extends Controller {
 		$v->layout = 'plain';
 		$v->helpers = array('Html') + $extraHelpers;
 		return $v->element($name, $data, true);
+	}
+	
+	function array_compare($array1, $array2) {
+		$diff = array();
+		foreach ($array1 as $key => $value) {
+			if (!array_key_exists($key,$array2))
+				$diff[0][$key] = $value;
+			else if (is_array($value)) {
+				if (!is_array($array2[$key])) {
+					$diff[0][$key] = $value;
+					$diff[1][$key] = $array2[$key];
+				} else {
+					$new = $this->array_compare($value, $array2[$key]);
+					if (!empty($new)) {
+						if (isset($new[0]))
+							$diff[0][$key] = $new[0];
+						if (isset($new[1]))
+							$diff[1][$key] = $new[1];
+					}
+				}
+			} else if ($array2[$key] !== $value) {
+				 $diff[0][$key] = $value;
+				 $diff[1][$key] = $array2[$key];
+			}
+		}
+		foreach ($array2 as $key => $value) {
+			if (!array_key_exists($key,$array1))
+				$diff[1][$key] = $value;
+		}
+		
+		return $diff;
+	}
+	
+	function arrayFlip($array) {
+		if (empty($array))
+			return (array)$array;
+		foreach ((array)$array as $k => $v) {
+			if (is_array($v)) {
+				$array[$k] = $this->arrayFlip($v);
+			} else {
+				$array[] = $k;
+				unset($array[$k]);
+			}
+		}
+		return (array)$array;
+	}
+	
+	function extractChildren($data) {
+		if (empty($data))
+			return (array)$data;
+		else
+			return array_combine(array_map(create_function('$key', 'return substr($key, strrpos($key, ".") + 1);'), array_keys(Set::flatten($data))), array_values(Set::flatten($data)));
 	}
 }
 ?>

@@ -20,17 +20,18 @@
  *
  */
 ?>
-<packages>
 <?php
+$outXML = "<packages>";
 foreach ($packages as $package) {
 	$XML_Checks = "";
 	$XML_Actions = "";
 	$XML_Depends = "";
 	$XML_Variables = "";
-	$pkg_attribs = array('id'=>$package['Package']['id_text'],
-			 'name'=>$package['Package']['name'],
-			 'revision'=>$package['Package']['revision'],
-			 'priority'=>$package['Package']['priority']
+	$pkg_attribs = array(
+			'id'=>$package['Package']['id_text'],
+			'name'=>$package['Package']['name'],
+			'revision'=>$package['Package']['revision'],
+			'priority'=>$package['Package']['priority']
 	);
 	switch ($package['Package']['reboot']) {
 		case PACKAGE_REBOOT_TRUE:
@@ -45,7 +46,7 @@ foreach ($packages as $package) {
 			break;
 	}
 	$pkg_attribs['reboot'] = $reboot;
- 	if ($package['Package']['notify'] == 'true')
+ 	if ($package['Package']['notify'] == true)
 		$pkg_attribs['notify'] = 'true';
 	if ($package['Package']['execute'] != PACKAGE_EXECUTE_NORMAL)
 		$pkg_attribs['execute'] = ($package['Package']['execute'] == PACKAGE_EXECUTE_ALWAYS ? "always" : "once");
@@ -149,7 +150,7 @@ foreach ($packages as $package) {
 					$type = "unknown";
 					$condition = "unknown";
 			}
-			$chk_attribs = array('type' => $type, 'condition' => $condition);
+			$chk_attribs = array('_name_' => 'check', 'type' => $type, 'condition' => $condition);
 			if (isset($path)) {
 				$chk_attribs['path'] = $path;
 				unset($path);
@@ -170,7 +171,9 @@ foreach ($packages as $package) {
 
 		}
 		$XML_Checks = $xml->serialize($checks, array('tags' => array('check')));
-		$XML_Checks = str_replace("std_class", "check", $XML_Checks);
+		
+		// A bit of a crude hack for now, something funky must have changed with CakePHP's XML handling in 1.2.5 final :-(
+		$XML_Checks = str_replace("<condition type=\"", "<check type=\"", $XML_Checks);
 	}
 	if (isset($package['PackageAction'])) {
 		$actions = array();
@@ -192,10 +195,11 @@ foreach ($packages as $package) {
 				default:
 					$type = "unknown_action";
 			}
+
 			$action_attribs = array('cmd' => $action['command']);
-			if (!empty($action['workdir']))
+			if (!empty($action['workdir']) && $action['workdir'] != "NULL")
 				$action_attribs['workdir'] = $action['workdir'];
-			if (!empty($action['timeout']))
+			if (!empty($action['timeout']) && $action['timeout'] != "NULL")
 				$action_attribs['timeout'] = $action['timeout'];
 
 			if (isset($action['ExitCode'])) {
@@ -220,7 +224,13 @@ foreach ($packages as $package) {
 				if (!empty($exitcodes))
 					$XML_ExitCodes = $xml->serialize($exitcodes);
 			}
-			$XML_Actions .= $xml->elem($type, $action_attribs, $XML_ExitCodes, true);
+			$xmlaction = $xml->elem($type, $action_attribs, $XML_ExitCodes, true);
+
+			if (strpos($action['command'], '"') !== false)
+				$xmlaction = preg_replace('/<(.+) cmd="(.*?)"([\s]+|>)/i', '<\1 cmd=\'\2\'\3', $xmlaction);
+				
+			$xmlaction = htmlspecialchars_decode($xmlaction, (strpos($action['command'], '"') !== false ? ENT_COMPAT : ENT_QUOTES));
+			$XML_Actions .= $xmlaction;
 		}
 	}
 	if  (isset($package['PackageDependency'])) {
@@ -239,7 +249,8 @@ foreach ($packages as $package) {
 		if (!empty($variables))
 			$XML_Variables = $xml->serialize($variables);
 	}
-	echo $xml->elem('package', $pkg_attribs, $XML_Variables . $XML_Depends . $XML_Checks . $XML_Actions, true);
+	$outXML .= ($exportdisabled && $package['Package']['enabled'] == false ? "<!--" . ($formatxml ? "\n" : " ") : "") . $xml->elem('package', $pkg_attribs, $XML_Variables . $XML_Depends . $XML_Checks . $XML_Actions, true) . ($exportdisabled && $package['Package']['enabled'] == false ? ($formatxml ? "\n" : " ") . "-->" . ($formatxml ? "\n" : "") : "");
 }
+$outXML .= "</packages>";
+echo ($formatxml ? "\n" . $xmlpp->indent($outXML) : $outXML);
 ?>
-</packages>

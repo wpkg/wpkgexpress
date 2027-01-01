@@ -28,7 +28,7 @@ class ProfilesController extends AppController {
 	var $name = 'Profiles';
 	var $layout = 'main';
 	var $components = array('Session', 'RequestHandler');
-	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript');
+	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript', 'Xmlpp');
 	var $paginate = array('limit' => 25,
 			      'page' => 1,
 			      'fields'=> array(
@@ -42,20 +42,30 @@ class ProfilesController extends AppController {
 	);
 
 	function index() {
-		if ($this->RequestHandler->isXml())
-			$this->set('profiles', $this->Profile->getAllForXML());
-		else {
+		if ($this->RequestHandler->isXml()) {
+			$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+			$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+			$this->set('profiles', $this->Profile->getAllForXML(null, $exportdisabled));
+		} else {
 			$this->set('isAjax', $this->RequestHandler->isAjax());
 			$this->set('profiles', $this->paginate());
 		}
 	}
 
 	function view($id = null) {
-		if (!$id || !ctype_digit($id)) {
-			$this->Session->setFlash('Invalid Profile.');
-			$this->redirect(array('action'=>'index'));
+		if ($id && ctype_digit($id)) {
+			if (($profile = $this->Profile->get($id, true)) !== false) {
+				if ($this->RequestHandler->isXml()) {
+					$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+					$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+					$profile = $this->Profile->getAllForXML(null, $exportdisabled);
+				}
+				$this->set(compact('profile'));
+				return;
+			}
 		}
-		$this->set('profile', $this->Profile->get($id, true));
+		$this->Session->setFlash('Invalid Profile.');
+		$this->redirect(array('action'=>'index'));
 	}
 
 	function add($type = null, $id = null) {
@@ -72,10 +82,11 @@ class ProfilesController extends AppController {
 			$success = false;
 			switch ($which) {
 				case "package":
+					$this->Profile->habtmDeleteAll('Package', $id);
 					$success = $this->Profile->habtmAdd('Package', $id, $this->data['Profile']['Package']);
 					break;
 				case "profile":
-					$this->Profile->create();
+					$this->Profile->create(false);
 					$success = $this->Profile->save($this->data);
 					$id = $this->Profile->getLastInsertID();
 					break;
@@ -96,6 +107,11 @@ class ProfilesController extends AppController {
 			$packages = Set::combine($packages, '{n}.Package.id', array('{0} ({1})', '{n}.Package.name', '{n}.Package.id_text'));
 			$profileIDText = $profile['Profile']['id_text'];
 			$profileID = $id;
+			
+			if (empty($packages)) {
+				$this->Session->setFlash("There are no Packages to add/remove");
+				$this->redirect(array('action' => 'view', $profileID));
+			}
 
 			$this->set(compact('packages', 'profileIDText' , 'profileID', 'selected'));
 			$this->autoRender = false;
@@ -134,8 +150,10 @@ class ProfilesController extends AppController {
 	}
 
 	function delete($type = null, $id = null) {
+		$msg = "Invalid Internal Command";
 		if ($type != null && $id == null && ctype_digit($type) && $type > 0) {
 			// deleting a profile: $type = profile id
+			$id = $type;
 			if (($msg = $this->_canDisable($id)) === true) {
 				if ($this->Profile->del($type)) {
 					$this->Session->setFlash('Profile deleted.');
@@ -160,16 +178,17 @@ class ProfilesController extends AppController {
 					$packages = $packages['Package'];
 					$this->set(compact('packages', 'profile'));
 					$this->render('/elements/profilepackages', 'plain');
+					return;
 				} else {
 					$this->Session->setFlash("Profile's association with Package '$name' deleted.");
 					$this->redirect(array('action'=>'view', $type));
 				}
 			} else
 				$this->Session->setFlash("The Profile's association with Package '$name' could not be deleted.");
-		} else {
-			$this->Session->setFlash('Invalid Internal Command.');
+		}// else {
+			$this->Session->setFlash($msg);
 			$this->redirect(array('action'=>'index'));
-		}
+		//}
 	}
 
 	function enable($id = null) {
@@ -215,13 +234,10 @@ class ProfilesController extends AppController {
 		// Below will add any other hosts that use this profile (not as their main profile).
 		// If uncommenting, don't forget to also change the message returned below from 'is the main profile' to 'is a profile'
 		//$hosts = array_merge($hosts, ClassRegistry::init('Host')->find('all', array('conditions' => array('HostProfile.profile_id' => $id, 'Host.enabled' => true), 'fields' => array('Host.id', 'Host.name'), 'order' => 'Host.name', 'joins' => array(array('table' => 'hosts_profiles', 'alias' => 'HostProfile', 'foreignKey' => false, 'conditions' => 'HostProfile.host_id = Host.id')), 'recursive' => -1)));
-
 		$this->Profile->id = $id;
-		if (is_array($hosts) && count($hosts) > 0) {
-			//$this->set('records', $hosts);
-			//$this->set('field', 'name');
-			return "The Profile '" . $this->Profile->field('id_text') . "' cannot be disabled because it is the main profile for the following host(s): " . $this->element('RecordInUseByLinks', array('records' => $hosts, 'field' => 'name'));
-		} else
+		if (is_array($hosts) && count($hosts) > 0)
+			return "The Profile '" . $this->Profile->field('id_text') . "' cannot be deleted or disabled because it is the main profile for the following host(s): " . $this->element('RecordInUseByLinks', array('records' => $hosts, 'field' => 'name'));
+		else
 			return true;
 	}
 

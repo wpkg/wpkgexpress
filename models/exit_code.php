@@ -28,13 +28,13 @@ class ExitCode extends AppModel {
 	var $name = 'ExitCode';
 	var $validate = array(
 		'code' => array(
-			'isinteger' => array(
-				'rule' => array('int_ok'),
-				'message' => "The exit code's code attribute is invalid.",
+			'isvalidcode' => array(
+				'rule' => 'isvalid',
+				'message' => "The exit code's code attribute must be an integer or the string, 'any'.",
 				'last' => true
 			),
 			'isunique' => array(
-				'rule' => array('isUniqueCode'),
+				'rule' => 'isUniqueCode',
 				'on' => 'create',
 				'message' => "The exit code's code already exists for this package action.",
 				'last' => true
@@ -42,12 +42,12 @@ class ExitCode extends AppModel {
 		),
 		'reboot' => array(
 			'isinteger' => array(
-				'rule' => array('int_ok'),
+				'rule' => 'int_ok',
 				'message' => "The exit code's reboot attribute is invalid.",
 				'last' => true
 			),
 			'validrange' => array(
-				'rule' => array('checkRange'),
+				'rule' => 'checkRange',
 				'message' => "The exit code's reboot attribute is invalid.",
 				'last' => true
 			)
@@ -67,6 +67,11 @@ class ExitCode extends AppModel {
 	function int_ok($data) {
 		$data = array_shift($data);
 		return ($data !== true) && ((string)(int) $data) === ((string) $data);
+	}
+
+	function isvalid($data) {
+		$data = array_shift($data);
+		return ($this->int_ok(array($data)) || strtolower($data) == "any");
 	}
 
 	//The Associations below have been created with all possible keys, those that are not needed can be removed

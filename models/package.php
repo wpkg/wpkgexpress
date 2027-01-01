@@ -27,50 +27,54 @@ class Package extends AppModel {
 
 	var $name = 'Package';
 	var $displayField = 'name';
-	var $actsAs = array('Containable');
+	var $actsAs = array('Containable', 'ExtendAssociations');
 	var $validate = array(
 		'id_text' => array(
 			'alphanumeric' => array(
-				'rule' => array('custom', '/^[a-z0-9]+[a-z0-9_\-]*$/i'),
+				'rule' => array('custom', '/^[\p{Ll}\p{Lm}\p{Lo}\p{Lt}\p{Lu}\p{Nd}]{1}[\p{Ll}\p{Lm}\p{Lo}\p{Lt}\p{Lu}\p{Nd}_\-]*$/mu'), // '/^[a-z0-9]+[a-z0-9_\-]*$/i'
 				'message' => "The package's id must start with a letter or number and only contain: letters, numbers, underscores, and hyphens.",
 				'last' => true
 			),
 			'uniqueID' => array(
-				'rule' => array('isUnique'),
+				'rule' => 'isUnique',
 				'message' => "That package already exists.",
 				'last' => true
 			)
 		),
 		'revision' => array(
 			'rule' => array('custom', '/^\d+(\.\d+)*$/'),
-			'message' => "The package's revision attribute is not formatted properly. It must start with a digit and if you have periods, you must have at least one digit after each period.",
+			'required' => false,
+			'allowEmpty' => true,
+			'message' => "The package's revision attribute is not formatted properly. It must start with a digit. If it contains periods, you must have at least one digit after each period.",
 			'last' => true
 		),
 		'priority' => array(
-			'rule' => array('int_ok'),
+			'rule' => 'int_ok',
+			'required' => false,
+			'allowEmpty' => true,
 			'message' => "The package's priority attribute is not an integer.",
 			'last' => true
 		),
 		'reboot' => array(
 			'isinteger' => array(
-				'rule' => array('int_ok'),
+				'rule' => 'int_ok',
 				'message' => "The package's reboot attribute is invalid.",
 				'last' => true
 			),
 			'validrange' => array(
-				'rule' => array('checkRange'),
+				'rule' => 'checkRange',
 				'message' => "The package's reboot attribute is invalid.",
 				'last' => true
 			)
 		),
 		'execute' => array(
 			'isinteger' => array(
-				'rule' => array('int_ok'),
+				'rule' => 'int_ok',
 				'message' => "The package's execute attribute is invalid.",
 				'last' => true
 			),
 			'validrange' => array(
-				'rule' => array('checkRange'),
+				'rule' => 'checkRange',
 				'message' => "The package's execute attribute is invalid.",
 				'last' => true
 			)
@@ -81,6 +85,23 @@ class Package extends AppModel {
 			'last' => true
 		)
 	);
+	
+	/*function defaultOnEmpty($data, $fn, $fnparams, $default) {
+		if (!is_null($fnparams) && !is_array($fnparams))
+			$fnparams = array($fnparams);
+
+		$field = array_shift(array_keys($data));
+		if (trim($data[$field]) == "")
+			$data[$field] = $this->data['Package'][$field] = $default;
+
+		if (in_array($fn, get_class_methods('Package')))
+			$ret = $this->dispatchMethod($fn, array_merge(array($data), array($fnparams)));
+		else {
+			$Validation =& Validation::getInstance();
+			$ret = $Validation->dispatchMethod($fn, array_merge(array($data[$field]), $fnparams));
+		}
+		return $ret;
+	}*/
 
 	function checkRange($data) {
 		$field = array_shift(array_keys($data));
@@ -98,6 +119,15 @@ class Package extends AppModel {
 	function int_ok($data) {
 		$data = array_shift($data);
 		return ($data !== true) && ((string)(int) $data) === ((string) $data);
+	}
+	
+	function paginate($conditions, $fields, $order, $limit, $page, $recursive, $extra) {
+		if (!array_key_exists('name', $order) && !array_key_exists('Package.name', $order))
+			$order['name'] = 'asc';
+		$parameters = compact('conditions', 'fields', 'order', 'limit', 'page');
+		if ($recursive != $this->recursive)
+			$parameters['recursive'] = $recursive;
+		return $this->find('all', array_merge($parameters, $extra));
 	}
 
 	//The Associations below have been created with all possible keys, those that are not needed can be removed
@@ -135,7 +165,7 @@ class Package extends AppModel {
 						'unique' => true,
 						'conditions' => '',
 						'fields' => '',
-						'order' => ''
+						'order' => 'Profile.id_text ASC'
 			)
 	);
 
@@ -156,6 +186,18 @@ class Package extends AppModel {
 			$queryData['order'][0]['Package.revision'] = "+0 " . $queryData['order'][0]['Package.revision'];
 		}
 		return $queryData;
+	}
+	
+	function beforeSave() {
+		if (isset($this->data['Package']['revision'])) {
+			if (trim($this->data['Package']['revision']) == "")
+				$this->data['Package']['revision'] = 0;
+		}
+		if (isset($this->data['Package']['priority'])) {
+			if (trim($this->data['Package']['priority']) == "")
+				$this->data['Package']['priority'] = 0;
+		}
+		return true;
 	}
 
 	function getAll() {
@@ -210,7 +252,7 @@ class Package extends AppModel {
 		return $this->PackageDependency->find('list', array('fields' => $fields, 'order' => $order, 'conditions' => $conditions));
 	}
 
-	function getAllForXML($id = null) {
+	function getAllForXML($id = null, $getDisabled = false) {
 		$this->recursive = 2;
 		
 		$this->bindModel(array('hasMany' => array(
@@ -255,8 +297,9 @@ class Package extends AppModel {
 		);
 		$this->hasAndBelongsToMany['PackageDependency']['fields'] = array('PackageDependency.id_text');
 
-		$conditions = array('Package.enabled' => true);
-		$fields = array('Package.name',
+		$conditions = ($getDisabled ? array() : array('Package.enabled' => true));
+		$fields = array('Package.enabled',
+				'Package.name',
 				'Package.revision',
 				'Package.priority',
 				'Package.execute',
@@ -268,7 +311,7 @@ class Package extends AppModel {
 		$contain = array('PackageAction', 'PackageAction.ExitCode', 'Variable', 'PackageCheck', 'PackageCheck.Childcheck', 'PackageCheck.Parentcheck', 'PackageDependency');
 
 		if ($id)
-			return $this->find('first', array('conditions' => array('Package.id' => $id), 'fields' => $fields, 'order' => $order, 'contain' => $contain));
+			return $this->find('first', array('conditions' => array('Package.id' => $id) + $conditions, 'fields' => $fields, 'order' => $order, 'contain' => $contain));
 		else
 			return $this->find('all', array('conditions' => $conditions, 'fields' => $fields, 'order' => $order, 'contain' => $contain));
 	}

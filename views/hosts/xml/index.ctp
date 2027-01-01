@@ -20,8 +20,8 @@
  *
  */
 ?>
-<wpkg>
 <?php
+$outXML = "<wpkg>";
 foreach ($hosts as $host) {
 	$XML_Profiles = "";
 	$XML_Variables = "";
@@ -42,7 +42,10 @@ foreach ($hosts as $host) {
 		if (!empty($profiles))
 			$XML_Profiles = $xml->serialize($profiles);
 	}
-	echo $xml->elem('host', $host_attribs, $XML_Variables . $XML_Profiles, true);
+	//echo $xml->elem('host', $host_attribs, $XML_Variables . $XML_Profiles, true);
+	$outXML .= ($exportdisabled && $host['Host']['enabled'] == false ? "<!--" . ($formatxml ? "\n" : " ") : "") . $xml->elem('host', $host_attribs, $XML_Variables . $XML_Profiles, true) . ($exportdisabled && $host['Host']['enabled'] == false ? ($formatxml ? "\n" : " ") . "-->" . ($formatxml ? "\n" : "") : "");
 }
+$outXML .= "</wpkg>";
+
+echo ($formatxml ? "\n" . $xmlpp->indent($outXML) : $outXML);
 ?>
-</wpkg>

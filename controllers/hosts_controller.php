@@ -29,7 +29,7 @@ class HostsController extends AppController {
 	var $name = 'Hosts';
 	var $layout = 'main';
 	var $components = array('Session', 'RequestHandler');
-	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript');
+	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript', 'Xmlpp');
 	var $paginate = array('limit' => 25,
 			      'page' => 1,
 			      'fields'=> array(
@@ -46,23 +46,31 @@ class HostsController extends AppController {
 	);
 	
 	function index() {
-		if ($this->RequestHandler->isXml())
-			$this->set('hosts', $this->Host->getAllForXML());
-		else {
+		if ($this->RequestHandler->isXml()) {
+			$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+			$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+			$this->set('hosts', $this->Host->getAllForXML(null, $exportdisabled));
+		} else {
 			$this->paginate['contain'] = array('MainProfile');
 			$this->set('isAjax', $this->RequestHandler->isAjax());
 			$this->set('hosts', $this->paginate());
-			//$this->set('debugg', "<pre>" . print_r($this, true) . "</pre>");
-			$this->set('debugg', "");
 		}
 	}
 
 	function view($id = null) {
-		if (!$id || !ctype_digit($id)) {
-			$this->Session->setFlash('Invalid Host.');
-			$this->redirect(array('action'=>'index'));
+		if ($id && ctype_digit($id)) {
+			if (($host = $this->Host->get($id)) !== false) {
+				if ($this->RequestHandler->isXml()) {
+					$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+					$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+					$host = $this->Host->getAllForXML(null, $exportdisabled);
+				}
+				$this->set(compact('host'));
+				return;
+			}
 		}
-		$this->set('host', $this->Host->get($id));
+		$this->Session->setFlash('Invalid Host.');
+		$this->redirect(array('action'=>'index'));		
 	}
 
 	function add($type = null, $id = null) {
@@ -75,14 +83,19 @@ class HostsController extends AppController {
 			$this->Session->setFlash('Invalid Internal Command.');
 			$this->redirect(array('action'=>'index'));
 		}
+		if ($which == "host" && $this->Host->Profile->find('count') == 0) {
+			$this->Session->setFlash("You must add at least one Profile first");
+			$this->redirect(array('action' => 'index'));
+		}
 		if (!empty($this->data)) {
 			$success = false;
 			switch ($which) {
 				case "profile":
+					$this->Host->habtmDeleteAll('Profile', $id);
 					$success = $this->Host->habtmAdd('Profile', $id, $this->data['Host']['Profile']);
 					break;
 				case "host":
-					$this->Host->create();
+					$this->Host->create(false);
 					$success = $this->Host->save($this->data);
 					$id = $this->Host->getLastInsertID();
 					break;
@@ -103,6 +116,11 @@ class HostsController extends AppController {
 
 			$profiles = $this->Host->Profile->getList(array('Profile.id <>' => $host['MainProfile']['id']));
 			$selected = Set::combine($host['Profile'], '{n}.id_text', '{n}.id');
+			
+			if (empty($profiles)) {
+				$this->Session->setFlash("There are no other Profiles to add/remove");
+				$this->redirect(array('action' => 'view', $hostID));
+			}
 
 			$this->set(compact('profiles', 'hostName' , 'hostID', 'selected'));
 			$this->autoRender = false;

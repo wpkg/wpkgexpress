@@ -45,12 +45,13 @@ class InstallerController extends AppController {
 			exit;
 		}
 	}
-
+	
 	function beforeFilter() {
+		$this->Security->blackHoleCallback = 'bypass';
 		// Do not continue if there is an indication of a previous successful installation
 		if (file_exists(APP . 'do_not_remove'))
 			$this->redirect(array('controller' => 'home', 'action' => 'index'));
-			
+
 		$this->checkPreReqs();
 		
 		if (!empty($this->data))
@@ -59,21 +60,21 @@ class InstallerController extends AppController {
 		// auto-calculate the total number of steps using some convention magic
 		$steps = count(array_filter(get_class_methods('InstallerController'), array($this, "__getSteps")));
 
-		$this->action = low($this->action);
+		$this->action = strtolower($this->action);
 		switch($this->action) {
-			case 'setup_db':
-				$this->pageTitle = "Database Setup";
-				$step = 1;
-				break;
-			case 'setup_auth':
-				$this->pageTitle = "Authentication";
+			case 'setup_config':
+				$this->pageTitle = "Configuration";
 				$step = 2;
 				break;
 			case 'thanks':
 				$this->pageTitle = "Installation Complete!";
 				return;
-			case
-				$this->redirect(array('action' => 'setup_db'));
+			case 'setup_db':
+			default:
+				$this->action = "setup_db";
+				$this->pageTitle = "Database Setup";
+				$step = 1;
+				break;
 		}
 
 		// set the right set of form validation rules for the current step
@@ -84,16 +85,19 @@ class InstallerController extends AppController {
 		$this->set('url', array('url' => array('controller' => 'installer', 'action' => $this->action)));
 		$this->set(compact('step', 'steps'));
 	}
+	
+	function bypass($error) {
+		return true;
+	}
 
 	function setup_db() {
 		$criticalerrors = array();
 		$continue = false;
 		
 		// Check to see if we've generated a random salt yet, if not, do so
-		if ($this->Configuration->read('Auth.salted') === null || $this->Configuration->read('Auth.salted') == false) {
+		if ($this->Configuration->read('General.salted') === null || $this->Configuration->read('General.salted') == false) {
+			$this->Configuration->write('General.salted', true);
 			$this->Installer->writeSalt();
-			$this->Configuration->write('Auth.salted', true);
-			$this->redirect(array('action' => $this->action));
 		}
 
 		$dbconf = $this->__getDBConfig();
@@ -120,7 +124,7 @@ class InstallerController extends AppController {
 					$criticalerrors[] = "Could not open database config file for writing";
 
 				if (empty($criticalerrors))
-					$this->redirect(array('action' => $this->action));
+					$this->redirect(array('action' => $this->action)); //return $this->setAction($this->action);
 			}
 		} else {
 			App::Import('ConnectionManager');
@@ -133,7 +137,7 @@ class InstallerController extends AppController {
 					if (is_array($error)) {
 						$sqlerror = false;
 						foreach ($error as $table => $err) {
-							$db->query($this->Installer->getCreateTableSQL($table));
+							$db->query($this->Installer->getCreateTableSQL($table, $dbconf));
 							if ($db->error != null) {
 								$criticalerrors[] = "Could not execute SQL. Reason: " . $db->error;
 								$db->error = null;
@@ -148,9 +152,9 @@ class InstallerController extends AppController {
 					$continue = true;
 			}
 		}
-		
+
 		if (empty($criticalerrors) && $continue === true)
-			$this->redirect(array('action' => 'setup_auth'));
+			$this->redirect(array('action' => 'setup_config'));
 		else {
 			$this->set(compact('criticalerrors'));
 			if (empty($this->data))
@@ -159,42 +163,36 @@ class InstallerController extends AppController {
 		$this->set('drivers', $this->Installer->getDBDrivers());
 	}
 
-	function setup_auth() {
+	function setup_config() {
 		$criticalerror = "";
-		$settings = array_keys($this->Installer->validate);
 		$continue = true;
-		$complete = true;
 		$dovalidate = true;
-
-		foreach ($settings as $name) {
-			if ($this->Configuration->read("Auth.$name") === null) {
-				$complete = false;
-				break;
-			}
-		}
-
+		$settings = $this->Installer->getSettings(true);
+		$savedSettings = $this->Installer->getSaved($this->Configuration);
+		$complete = (count(array_diff($settings, $this->arrayFlip($savedSettings))) == 0);
+		
 		// Auto-populate the form with existing config options if a missing config option is found
-		if (!$complete && empty($this->data)) {
+		if (empty($this->data) && !$complete) {
 			$dovalidate = false;
 			$continue = false;
-			foreach ($settings as $name)
-				if ($this->Configuration->read("Auth.$name") !== null)
-					$this->data['Installer'][$name] = $this->Installer->data['Installer'][$name] = $this->Configuration->read("Auth.$name");
+			foreach ($savedSettings as $type => $aVals)
+				foreach ((array)$aVals as $k => $v)
+					if (stripos($k, "password") === false)
+						$this->data[$type][$k] = $this->Installer->data[$type][$k] = $v;
 		}
-
 		if (!empty($this->data) && $dovalidate && !$complete) {
-			if ($this->Installer->validates()) {
-				$success = true;
-				foreach ($settings as $name)
-					if (!in_array($name, array_keys($this->data['Installer'])))
-						$success = false;
-				if ($success) {
-					foreach ($settings as $name) {
-						if ($name == 'password' || $name == 'xmlpassword')
-	 						$this->data['Installer'][$name] = $this->__hashPwd($this->data['Installer'][$name]);
-						else if ($name == 'protectxml')
-							$this->data['Installer'][$name] = (int)$this->data['Installer'][$name];
-						$this->Configuration->write("Auth.$name", $this->data['Installer'][$name]);
+			$securitydata = array(key($this->data) => array_shift($this->data));
+			$data = $securitydata + array('Installer' => $this->extractChildren($this->data));
+			if ($this->Installer->saveAll($data, array('validate' => 'only'))) {
+				if (count(array_diff($this->extractChildren($settings), $this->extractChildren($this->arrayFlip($this->data)))) == 0) {
+					foreach ($settings as $type => $aFields) {
+						foreach ($aFields as $field) {
+							if (isset($this->Installer->validate[$field]['savetype']))
+								settype($this->data[$type][$field], $this->Installer->validate[$field]['savetype']);
+							if (stripos($field, "password") !== false)
+								$this->data[$type][$field] = $this->__hashPwd($this->data[$type][$field]);
+							$this->Configuration->write("$type.$field", $this->data[$type][$field]);
+						}
 					}
 					$this->Configuration->save();
 				} else

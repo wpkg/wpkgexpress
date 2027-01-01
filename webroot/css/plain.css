@@ -59,7 +59,7 @@
       font-size: 2.0em;
       text-align: left;
       float: left;
-      width: 29%;
+      width: 170px; /*29%;*/
       height: 43px;
     }
 
@@ -67,8 +67,8 @@
       padding-top: 29px;
       padding-bottom: 3px;
       font-size: 1.3em;
-      float: right;
-      width: 70%;
+      /*float: right;*/
+      /*width: 70%;*/
       height: 0px;
       text-align: right;
     }
@@ -173,7 +173,7 @@
       display: block;
       clear: both;
       font-size: 1.0em;
-      //margin-bottom: 1.0em;
+      /*margin-bottom: 1.0em;*/
       border-top: 1px solid #444444;
       border-bottom: 1px solid #444444;
       background: url(../img/news_bg.gif) repeat left bottom;
@@ -186,7 +186,7 @@
       color: #444444;
       background-color: white;
       padding: 2px 5px;
-      //display: inline;
+      /*display: inline;*/
       display: block;
       clear: both;
       float: left;
@@ -359,14 +359,23 @@
 		clear: both;
 	}
 
-    li {
+    ul li {
       behavior: url('IEFixes.htc');
       clear: both;
     }
 
     ul li.hover, ul li:hover {
       list-style-image: url(../img/bullet_on.gif);
-    }   
+    }
+	
+	ol li {
+	  behavior: none;
+	  clear: both;
+	}
+	
+	ol li.hover, ol li:hover {
+	  list-style-image: none;
+	}
     
     p {
       margin: 15px 0 15px 0;
@@ -463,7 +472,7 @@
       width: 98%;
     }
 	fieldset.xmlsettings  label{
-	  width: 130px;
+	  width: 180px;
 	}
 
     legend {
@@ -515,6 +524,10 @@
 
 
 /* -- CakePHP-specific class definitions -- */
+
+	.highlight {
+		background: #ff0;
+	}
 
     .message {
       margin-top: 15px;

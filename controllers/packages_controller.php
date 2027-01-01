@@ -30,7 +30,7 @@ class PackagesController extends AppController {
 	var $name = 'Packages';
 	var $layout = 'main';
 	var $components = array('Session', 'RequestHandler');
-	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript', 'Number');
+	var $helpers = array('Html', 'Form', 'Navigate', 'Javascript', 'Number', 'Xmlpp');
 	var $paginate = array('limit' => 25,
 			      'page' => 1,
 			      'fields' => array(
@@ -45,14 +45,16 @@ class PackagesController extends AppController {
 					  'Package.notify',
 					  'Package.modified'
 			      ),
-			      'order' => array('Package.priority' => 'desc'),
+			      'order' => array('Package.priority' => 'desc', 'Package.name' => 'asc'),
 			      'recursive' => -1
 	);
 
 	function index() {
-		if ($this->RequestHandler->isXml())
-			$this->set('packages', $this->Package->getAllForXML());
-		else {
+		if ($this->RequestHandler->isXml()) {
+			$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+			$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+			$this->set('packages', $this->Package->getAllForXML(null, $exportdisabled));
+		} else {
 			$this->set('isAjax', $this->RequestHandler->isAjax());
 			$this->set('packages', $this->paginate());
 		}
@@ -66,31 +68,43 @@ class PackagesController extends AppController {
 			$id = $type;
 			$type = null;
 		} else if ($type == null && $id == null) {
-			$this->Session->setFlash('Invalid id.');
+			$this->Session->setFlash('Invalid Package.');
 			$this->redirect(array('action'=>'index'));
 		}
 
-		//if ($this->RequestHandler->isXml() && $type == null) // individual package XML output
-		//	$this->set('package', $this->Package->getForXML($id));
-		//else {
-			switch ($type) {
-				case null:
-					App::import('Helper', 'Tree');
-					$this->set('tree', new TreeHelper());
-					$this->set('package', $this->Package->get($id));
-					$this->set('packageChecks', $this->Package->PackageCheck->getThreadedForPackage($id));
-					$this->set('packageActions', $this->Package->PackageAction->getAllForPackage($id));
-					break;
-				case "action":
-					$this->set('packageAction', $this->Package->PackageAction->get($id));
+		switch ($type) {
+			case null:
+				if (($package = $this->Package->get($id)) !== false) {
+					if ($this->RequestHandler->isXml()) {
+						$this->set('formatxml', $this->Configuration->read('XMLFeed.formatxml'));
+						$this->set('exportdisabled', $exportdisabled = $this->Configuration->read('XMLFeed.exportdisabled'));
+						$package = $this->Package->getAllForXML($id, $exportdisabled);
+					} else {
+						App::import('Helper', 'Tree');
+						$this->set('tree', new TreeHelper());
+						$this->set('packageChecks', $this->Package->PackageCheck->getThreadedForPackage($id));
+						$this->set('packageActions', $this->Package->PackageAction->getAllForPackage($id));
+					}
+					$this->set(compact('package'));
+				} else {
+					$this->Session->setFlash('Invalid Package.');
+					$this->redirect(array('action'=>'index'));
+				}
+				break;
+			case "action":
+				if (($packageAction = $this->Package->PackageAction->get($id)) !== false) {
+					$this->set(compact('packageAction'));
 					$this->autoRender = false;
 					$this->render(null, "main", "action-view");
-					break;
-				default:
-					$this->Session->setFlash('Invalid Internal Command.');
+				} else {
+					$this->Session->setFlash('Invalid Package.');
 					$this->redirect(array('action'=>'index'));
-			}
-		//}
+				}
+				break;
+			default:
+				$this->Session->setFlash('Invalid Internal Command.');
+				$this->redirect(array('action'=>'index'));
+		}
 	}
 
 	function add($type = null, $id = null) {
@@ -103,25 +117,25 @@ class PackagesController extends AppController {
 				$type = null;
 			}
 			$which = strtolower($type);
+			$pkgId = $id;
 			if (!empty($this->data)) {
 				$success = false;
-				$pkgId = $id;
 				switch ($which) {
 					case null: // saving a new package
-						$this->Package->create();
+						$this->Package->create(false);
 						$success = $this->Package->save($this->data);
-						$id = $this->Package->id;
+						$pkgId = $id = $this->Package->id;
 						$which = "package";
 						break;
 					case "action":
-						$this->Package->PackageAction->create();
+						$this->Package->PackageAction->create(false);
 						$this->data = array_merge($this->data, $this->Package->find('first', array('recursive' => 0, 'conditions' => array('Package.id' => $id))));
 						$success = $this->Package->PackageAction->saveAll($this->data);
 						$id = $this->Package->PackageAction->id;
 						$which = "package action";
 						break;
 					case "check":
-						$this->Package->PackageCheck->create();
+						$this->Package->PackageCheck->create(false);
 						if ($this->data['PackageCheck']['parent_id'] == 0)
 							$this->data['PackageCheck']['parent_id'] = null;
 						$this->data = array_merge($this->data, $this->Package->find('first', array('recursive' => 0, 'conditions' => array('Package.id' => $id))));
@@ -130,10 +144,9 @@ class PackagesController extends AppController {
 						$which = "package check";
 						break;
 					case "exitcode":
-						$this->Package->PackageAction->ExitCode->create();
+						$this->Package->PackageAction->ExitCode->create(false);
 						$this->data = array_merge($this->data, $this->Package->PackageAction->find('first', array('recursive' => 0, 'conditions' => array('PackageAction.id' => $id))));
 						$success = $this->Package->PackageAction->ExitCode->saveAll($this->data);
-						//$id = $this->Package->PackageAction->ExitCode->id;
 						$id = $this->Package->PackageAction->ExitCode->field('package_action_id');
 						$which = "exit code";
 						break;
@@ -141,7 +154,6 @@ class PackagesController extends AppController {
 						$this->Session->setFlash('An Error Occurred While Processing Your Input.');
 						$this->redirect(array('action'=>'index'));					
 				}
-				$this->set('pkgId', $pkgId);
 				if ($success) {
 					$this->Session->setFlash('The ' . ucwords($which) . ' has been saved.');
 					if ($which != "exit code")
@@ -152,6 +164,7 @@ class PackagesController extends AppController {
 				} else
 					$this->Session->setFlash('The ' . ucwords($which) . ' could not be saved. Please, try again.');
 			}
+			$this->set('pkgId', $pkgId);
 			switch ($which) {
 				case null: // packages
 				case "package":
@@ -395,12 +408,10 @@ class PackagesController extends AppController {
 				$this->Session->setFlash('Invalid type.');
 				$this->redirect(array('action'=>'index'));
 		}
-		if (!$this->RequestHandler->isAjax()) {
-			if ($success)
-				$this->Session->setFlash(($type != "package" ? "Package " : "") . ucwords($type) . ' deleted.');
-			else
-				$this->Session->setFlash('An error occurred while attempting to delete that ' . ($type != "package" ? "Package " : "") . ucwords($type) . "." . (isset($message) ? " " . $message : ""));
-		}
+		if ($success)
+			$this->Session->setFlash(($type != "package" ? "Package " : "") . ucwords($type) . ' deleted.');
+		else
+			$this->Session->setFlash('An error occurred while attempting to delete that ' . ($type != "package" ? "Package " : "") . ucwords($type) . "." . (isset($message) ? " " . $message : ""));
 		if ($type == "package") {
 			if ($this->RequestHandler->isAjax()) {
 				$this->autoRender = true;

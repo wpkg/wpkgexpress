@@ -31,7 +31,7 @@ class Profile extends AppModel {
 	var $validate = array(
 		'id_text' => array(
 			'alphanumeric' => array(
-				'rule' => array('custom', '/^[a-z0-9]+[a-z0-9_\-]*$/i'),
+				'rule' => array('custom', '/^[\p{Ll}\p{Lm}\p{Lo}\p{Lt}\p{Lu}\p{Nd}]{1}[\p{Ll}\p{Lm}\p{Lo}\p{Lt}\p{Lu}\p{Nd}_\-]*$/mu'), //array('custom', '/^[a-z0-9]+[a-z0-9_\-]*$/i'),
 				'message' => "The profile's id must start with a letter or number and only contain: letters, numbers, underscores, and hyphens.",
 				'last' => true
 			),
@@ -60,7 +60,7 @@ class Profile extends AppModel {
 						'unique' => true,
 						'conditions' => '',
 						'fields' => array('Package.id', 'Package.name', 'Package.id_text'),
-						'order' => ''
+						'order' => 'Package.name ASC'
 			),
 			'ProfileDependency' => array('className' => 'Profile',
 						'joinTable' => 'profiles_profiles',
@@ -69,7 +69,7 @@ class Profile extends AppModel {
 						'unique' => true,
 						'conditions' => '',
 						'fields' => array('ProfileDependency.id', 'ProfileDependency.id_text'),
-						'order' => ''
+						'order' => 'ProfileDependency.id_text ASC'
 			)
 	);
 
@@ -96,7 +96,7 @@ class Profile extends AppModel {
 		return $this->find('first', array('conditions' => array('Profile.id' => $profId), 'fields' => array('Profile.id')));
 	}
 
-	function getAllForXML() {
+	function getAllForXML($id = null, $getDisabled = false) {
 		$this->recursive = 1;
 		
 		$this->bindModel(array('hasMany' => array(
@@ -111,11 +111,14 @@ class Profile extends AppModel {
 		$this->hasAndBelongsToMany['Package']['conditions'] = array('Package.enabled' => true);
 		$this->hasAndBelongsToMany['Package']['fields'] = array('Package.id', 'Package.id_text');
 
-		$conditions = array('Profile.enabled' => true);
-		$fields = array('Profile.id', 'Profile.id_text');
+		$conditions = ($getDisabled ? array() : array('Profile.enabled' => true));
+		$fields = array('Profile.id', 'Profile.id_text', 'Profile.enabled');
 		$order = array('Profile.id_text' => 'asc');
 
-		return $this->find('all', array('conditions' => $conditions, 'fields' => $fields, 'order' => $order));
+		if ($id)
+			return $this->find('first', array('conditions' => array('Profile.id' => $id) + $conditions, 'fields' => $fields, 'order' => $order));
+		else
+			return $this->find('all', array('conditions' => $conditions, 'fields' => $fields, 'order' => $order));
 	}
 
 	function getList($conditions = array(), $isDepend = false) {

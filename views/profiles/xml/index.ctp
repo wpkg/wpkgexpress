@@ -20,8 +20,8 @@
  *
  */
 ?>
-<profiles>
 <?php
+$outXML = "<profiles>";
 foreach ($profiles as $profile) {
 	$XML_Depends = "";
 	$XML_Packages = "";
@@ -51,7 +51,9 @@ foreach ($profiles as $profile) {
 		if (!empty($variables))
 			$XML_Variables = $xml->serialize($variables);
 	}
-	echo $xml->elem('profile', $profile_attribs, $XML_Variables . $XML_Depends . $XML_Packages, true);
+	$outXML .= ($exportdisabled && $profile['Profile']['enabled'] == false ? "<!--" . ($formatxml ? "\n" : " ") : "") . $xml->elem('profile', $profile_attribs, $XML_Variables . $XML_Depends . $XML_Packages, true) . ($exportdisabled && $profile['Profile']['enabled'] == false ? ($formatxml ? "\n" : " ") . "-->" . ($formatxml ? "\n" : "") : "");
 }
+$outXML .= "</profiles>";
+
+echo ($formatxml ? "\n" . $xmlpp->indent($outXML) : $outXML);
 ?>
-</profiles>

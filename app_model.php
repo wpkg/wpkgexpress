@@ -1,46 +1,27 @@
 <?php
-/* SVN FILE: $Id: app_model.php 6311 2008-01-02 06:33:52Z phpnut $ */
-
-/**
- * Application model for Cake.
+/*
+ * wpkgExpress : A web-based frontend to wpkg
+ * Copyright 2009 Brian White
  *
- * This file is application-wide model file. You can put all
- * application-wide model-related methods here.
+ * This file is part of wpkgExpress.
  *
- * PHP versions 4 and 5
+ * wpkgExpress is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
- * CakePHP(tm) :  Rapid Development Framework <http://www.cakephp.org/>
- * Copyright 2005-2008, Cake Software Foundation, Inc.
- *								1785 E. Sahara Avenue, Suite 490-204
- *								Las Vegas, Nevada 89104
+ * wpkgExpress is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  *
- * Licensed under The MIT License
- * Redistributions of files must retain the above copyright notice.
+ * You should have received a copy of the GNU General Public License
+ * along with wpkgExpress.  If not, see <http://www.gnu.org/licenses/>.
  *
- * @filesource
- * @copyright		Copyright 2005-2008, Cake Software Foundation, Inc.
- * @link				http://www.cakefoundation.org/projects/info/cakephp CakePHP(tm) Project
- * @package			cake
- * @subpackage		cake.app
- * @since			CakePHP(tm) v 0.2.9
- * @version			$Revision: 6311 $
- * @modifiedby		$LastChangedBy: phpnut $
- * @lastmodified	$Date: 2008-01-02 01:33:52 -0500 (Wed, 02 Jan 2008) $
- * @license			http://www.opensource.org/licenses/mit-license.php The MIT License
- */
-
-/**
- * Application model for Cake.
- *
- * Add your application-wide methods in the class below, your models
- * will inherit them.
- *
- * @package		cake
- * @subpackage	cake.app
  */
 class AppModel extends Model {
 
-	function afterFind($results, $primary=false) {
+	function afterFind($results, $primary = false) {
 	    	if($primary == true) {
 	    	   if(Set::check($results, '0.0')) {
 	    	      $fieldName = key($results[0][0]);
@@ -51,6 +32,19 @@ class AppModel extends Model {
 	    	    }
 	    	}	
 	    	return $results;
+	}
+	
+	function arrayMap($callback, $arr) {
+		$results = array();
+		$args = array();
+		if(func_num_args() > 2)
+			$args = (array)array_shift(array_slice(func_get_args(), 2));
+		foreach($arr as $key => $value) {
+			$temp = $args;
+			array_unshift($temp, $value);
+			$results[$key] = call_user_func_array($callback, $temp);
+		}
+		return $results;
 	}
 
 }

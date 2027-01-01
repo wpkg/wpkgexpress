@@ -34,9 +34,12 @@ class Installer extends AppModel {
 		'login' => array('type' => 'string'),
 		'password' => array('type' => 'string'),
 		'user' => array('type' => 'string'),
+		'secure' => array('type' => 'boolean'),
+		'exportdisabled' => array('type' => 'boolean'),
 		'protectxml' => array('type' => 'boolean'),
 		'xmlpassword' => array('type' => 'string'),
-		'xmluser' => array('type' => 'string')
+		'xmluser' => array('type' => 'string'),
+		'formatxml' => array('type' => 'boolean')
 	);
 	var $validate = array(
 		array(
@@ -58,7 +61,6 @@ class Installer extends AppModel {
 			'host' => array(
 				'rule' => 'host_ok',
 				'required' => true,
-				'allowEmpty' => false,
 				'message' => 'This field must contain a valid host',
 			),
 			'port' => array(
@@ -68,14 +70,14 @@ class Installer extends AppModel {
 				'message' => 'This field must contain a valid positive integer'
 			),
 			'login' => array(
-				'rule' => 'notEmpty',
-				'required' => true,
-				'allowEmpty' => false
+				'rule' => 'valid_string',
+				'required' => false,
+				'allowEmpty' => true
 			),
 			'password' => array(
-				'rule' => 'notEmpty',
-				'required' => true,
-				'allowEmpty' => false
+				'rule' => 'valid_string',
+				'required' => false,
+				'allowEmpty' => true
 			)
 		),
 		array(
@@ -83,7 +85,8 @@ class Installer extends AppModel {
 				'rule' => 'notEmpty',
 				'required' => true,
 				'allowEmpty' => false,
-				'message' => 'You must enter a username'
+				'message' => 'You must enter a username',
+				'type' => 'Auth'
 			),
 			'password' => array(
 				'empty' => array(
@@ -91,7 +94,8 @@ class Installer extends AppModel {
 					'required' => true,
 					'allowEmpty' => false,
 					'last' => true,
-					'message' => 'You must enter a password'
+					'message' => 'You must enter a password',
+					'type' => 'Auth'
 				),
 				'minlength' => array(
 					'rule' => array('minLength', 5),
@@ -107,36 +111,44 @@ class Installer extends AppModel {
 					'last' => true,
 					'message' => 'Password length must be less than 15 characters'
 				)
+			),
+			'secure' => array(
+				'rule' => 'valid_bool',
+				'required' => true,
+				'message' => 'Invalid choice',
+				'savetype' => 'int',
+				'type' => 'System'
 			),
 			'protectxml' => array(
 				'rule' => 'valid_bool',
 				'required' => true,
-				'message' => 'Invalid choice'
+				'message' => 'Invalid choice',
+				'savetype' => 'int',
+				'type' => 'XMLFeed'
 			),
 			'xmluser' => array(
-				'rule' => 'notEmpty',
-				'required' => true,
-				'allowEmpty' => false,
-				'message' => 'You must enter a username'
+				'rule' => 'valid_xmluser',
+				'message' => 'You must enter a username',
+				'type' => 'XMLFeed'
 			),
 			'xmlpassword' => array(
-				'empty' => array(
-					'rule' => 'notEmpty',
-					'required' => true,
-					'allowEmpty' => false,
-					'last' => true,
-					'message' => 'You must enter a password'
-				),
-				'minlength' => array(
-					'rule' => array('minLength', 5),
-					'last' => true,
-					'message' => 'Password length must be geater than 5 characters'
-				),
-				'maxlength' => array(
-					'rule' => array('maxLength', 15),
-					'last' => true,
-					'message' => 'Password length must be less than 15 characters'
-				)
+				'rule' => 'valid_xmlpwd',
+				'message' => 'Password length must be between 3 and 15 characters',
+				'type' => 'XMLFeed'
+			),
+			'exportdisabled' => array(
+				'rule' => 'valid_bool',
+				'required' => true,
+				'message' => 'Invalid choice',
+				'savetype' => 'int',
+				'type' => 'XMLFeed'
+			),
+			'formatxml' => array(
+				'rule' => 'valid_bool',
+				'required' => true,
+				'message' => 'Invalid choice',
+				'savetype' => 'int',
+				'type' => 'XMLFeed'
 			)
 		),
 		array(
@@ -155,9 +167,65 @@ class Installer extends AppModel {
 			)
 		)
 	);
+	
+	var $configSections = array(
+		'Auth' => 'Auth',
+		'System' => 'System',
+		'XMLFeed' => 'XMLFeed'
+	);
+	
+	function getSettings($type = false) {
+		$settings = array();
+		$rules = (isset($this->validate[1]) ? $this->validate[1] : $this->validate);
+		foreach ($rules as $field => $v) {
+			if (!isset($v['type'])) {
+				$vfirst = current($v);
+				$fieldtype = $vfirst['type'];
+			} else
+				$fieldtype = $v['type'];
+			if (($type === false) || ($type === true) || (strtoupper($type) == strtoupper($fieldtype))) {
+				if ($type === true)
+					$a = array($field);
+				else
+					$a = array($field => $v);
+				if ($type === false || $type === true)
+					$a = array($fieldtype => $a);
+				$settings = array_merge_recursive($settings, $a);
+			}
+		}
+		return $settings;
+	}
+
+	function getSaved(&$config, $type = false) {
+		if ($type === false)
+			$saved = $this->arrayMap(array($config, 'read'), $this->configSections);
+		else
+			$saved = $config->read($type);
+		if (isset($saved['General']));
+			unset($saved['General']);
+		return $saved;
+	}
 
 	function step($step) {
 		$this->validate = $this->validate[$step-1];
+	}
+	
+	function valid_xmluser($data) {
+		if ((bool)$this->data['Installer']['protectxml'] == true)
+			return trim(array_shift($data)) != "";
+		else
+			return true;
+	}
+	
+	function valid_xmlpwd($data) {
+		if ((bool)$this->data['Installer']['protectxml'] == true) {
+			$data = trim(array_shift($data));
+			if (strlen($data) < 4 || strlen($data) > 14)
+				return false;
+			else
+				return true;
+		} else
+			return true;
 	}
 
 	function valid_driver($data) {
@@ -176,9 +244,13 @@ class Installer extends AppModel {
 	}
 
 	function host_ok($data) {
-		$data = array_shift($data);
+		$data = trim(array_shift($data));
 		// easy way out
-		return gethostbynamel($data) !== false;
+		return (empty($data) || gethostbynamel($data) !== false);
+	}
+	
+	function valid_string($data) {
+		return true;
 	}
 
 	function writeSalt() {
@@ -233,21 +305,25 @@ class Installer extends AppModel {
 			else {
 				$db = ConnectionManager::getDataSource('default');
 				$tables = $tables[1];
-				$errors = array();
+				$notfound = array();
+				/*$errors = array();
 				foreach ($tables as $table) {
 					$db->query("SELECT COUNT(*) FROM $table WHERE 1=1");
 					if ($db->error != null) {
 						$errors[$table] = $db->error;
 						$db->error = null;
 					}
-				}
-				return (!empty($errors) ? $errors : true);
+				}*/
+				$diff = array_diff($tables, $db->listSources());
+				foreach ($diff as $v)
+					$notfound[$v] = null;
+				return (!empty($notfound) ? $notfound : true); //(!empty($errors) ? $errors : true);
 			}
 		} else
 			return "Could not open database schema file for reading";
 	}
 
-	function getCreateTableSQL($tables) {
+	function getCreateTableSQL($tables, $dbconf) {
 		$tableschemas = array();
 		if (!isset($this->schemadata))
 			return false;
@@ -257,6 +333,13 @@ class Installer extends AppModel {
 		foreach ($tables as $table) {
 			preg_match("/CREATE TABLE `$table` \((.+?)\);/s", $this->schemadata, $match);
 			$tableschemas[$table] = substr($match[0], 0, -1);
+			if (strpos($dbconf['default']['driver'], 'sqlite') === 0) {
+				$tableschemas[$table] = preg_replace('/` (.*?)int\(/i', '` INTEGER(', $tableschemas[$table]);
+				$tableschemas[$table] = str_ireplace("`", "\"", $tableschemas[$table]);
+				$tableschemas[$table] = preg_replace('/,(.+?)PRIMARY KEY(.+?)\((.+?)\)/i', '', $tableschemas[$table]);
+				$tableschemas[$table] = preg_replace('/INTEGER\((\d+?)\) NOT NULL AUTO_INCREMENT/i', 'INTEGER PRIMARY KEY', $tableschemas[$table]);
+				$tableschemas[$table] = preg_replace('/UNIQUE KEY (.+?) \((.+?)\)/i', 'UNIQUE (\1)', $tableschemas[$table]);
+			}
 		}
 		return ($single ? current($tableschemas) : $tableschemas);
 	}

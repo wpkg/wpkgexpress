@@ -21,6 +21,7 @@
  */
 ?>
 <?php
+$outXML = "";
 $XML_Profiles = "";
 $XML_Variables = "";
 $host_attribs = array('name' => $host['Host']['name'], 'profile-id' => $host['MainProfile']['id_text']);
@@ -40,5 +41,10 @@ if (isset($host['Profile'])) {
 	if (!empty($profiles))
 		$XML_Profiles = $xml->serialize($profiles);
 }
-echo $xml->elem('host', $host_attribs, $XML_Variables . $XML_Profiles, true);
+$outXML .= ($exportdisabled && $host['Host']['enabled'] == false ? "<!--" . ($formatxml ? "\n" : " ") : "") . $xml->elem('host', $host_attribs, $XML_Variables . $XML_Profiles, true) . ($exportdisabled && $host['Host']['enabled'] == false ? ($formatxml ? "\n" : " ") . "-->" . ($formatxml ? "\n" : "") : "");
+
+if (!$exportdisabled && $profile['Profile']['enabled'] == false)
+	echo "";
+else
+	echo ($formatxml ? "\n" . $xmlpp->indent($outXML) : $outXML);
 ?>
